@@ -327,6 +327,122 @@ kbd {
   outline-offset: 4px;
 }
 
+.notice-retry {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --------------------------------------------------------- reader tools -- */
+
+/* Quieter than the two primary actions: muted mono, papel-hondo hover. The
+   negative margin lets the hover band extend past the text edge. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 18px 0 0 -6px;
+}
+
+.tool {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tool:hover { background: var(--paper-deep); }
+
+.tool[aria-disabled="true"],
+.tool:disabled {
+  color: var(--faint);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tool[aria-disabled="true"]:hover,
+.tool:disabled:hover { background: none; }
+
+/* The mark is decoration; the state is aria-pressed, the name stays "Save". */
+#save::before { content: "\2606" / ""; margin-right: 6px; }
+#save[aria-pressed="true"] { color: var(--ink); }
+#save[aria-pressed="true"]::before { content: "\2605" / ""; color: var(--accent); }
+
+#explore-toggle::after { content: " +" / ""; }
+#explore-toggle[aria-expanded="true"]::after { content: " \2212" / ""; }
+
+.explore {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.explore-status {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+
+.explore-status:empty { display: none; }
+
+.explore-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explore-link {
+  font-family: var(--serif);
+  font-size: 16px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 120ms ease;
+}
+
+.explore-link::before { content: "\00A7\00A0" / ""; color: var(--muted); }
+.explore-link:hover { text-decoration-color: var(--rule); }
+
+/* ------------------------------------------------------- status, a11y -- */
+
+.status {
+  max-width: 360px;
+  text-align: center;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.status-text {
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* --------------------------------------------------------- thumb index -- */
 
 /* The cut tab on the edge of a bound volume. The letter comes from the
@@ -438,6 +554,117 @@ kbd {
 }
 
 .settings-toggle:hover { color: var(--ink); }
+
+/* ------------------------------------------------------------ library -- */
+
+.library-nav {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  z-index: 9;
+  display: flex;
+  gap: 18px;
+}
+
+.library-toggle {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.library-toggle:hover { color: var(--ink); }
+
+.shelf {
+  width: min(480px, 92vw);
+  max-height: 80vh;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.shelf::backdrop { background: rgb(0 0 0 / 0.35); }
+.shelf[open] { animation: fade 160ms ease-out; }
+.shelf-inner { padding: 28px 32px 32px; }
+.shelf .settings-header { margin-bottom: 22px; }
+
+.shelf-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font: 12px/1.5 var(--mono);
+}
+
+.shelf-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-list:not(:empty) { border-top: 1px solid var(--rule); }
+
+.shelf-item {
+  display: flex;
+  border-bottom: 1px solid var(--rule);
+}
+
+.shelf-open {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.shelf-title {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.shelf-gloss {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.shelf-gloss:empty { display: none; }
+
+.shelf-remove {
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.shelf-open:hover,
+.shelf-remove:hover { background: var(--paper-deep); }
+
+.shelf-controls {
+  display: flex;
+  gap: 14px;
+  margin: 18px 0 0 -6px;
+}
+
+/* Sections disabled off English read as unavailable, not as unchecked. */
+.topic-list label:has(input:disabled) { color: var(--faint); cursor: default; }
+.more-toggle:disabled { color: var(--faint); cursor: default; }
+.more-toggle:disabled:hover { background: none; text-decoration: none; }
 
 .settings-panel {
   position: fixed;
@@ -698,5 +925,7 @@ kbd {
 
 @media (max-width: 860px) {
   .settings-toggle { top: 16px; right: 20px; }
+  .library-nav { top: 16px; left: 20px; }
+  .shelf-inner { padding: 22px 24px 24px; }
   .settings-panel { padding: 24px; }
 }

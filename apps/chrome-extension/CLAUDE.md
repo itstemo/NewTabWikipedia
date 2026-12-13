@@ -19,10 +19,10 @@ Consequences worth knowing before you edit:
   queue and only then tops it up. The one exception is `coldStart()`, on first
   install or an empty queue.
 - **`newtab.html` is a complete static skeleton.** JS fills text nodes and
-  attributes; it never builds DOM. First paint has final geometry.
+  attributes. The library uses a template only when opened. First paint has final geometry.
 - **Filters run at write time**, as entries enter the queue — never at render.
   The render path never blocks, retries, or discards.
-- **Failures are silent.** A new tab must never show an error. Fetch failures
+- **Background failures are silent.** With no entry, show Retry. Fetch failures
   fall back to the queue, then to the last entry with a quiet notice.
 
 ## Two bugs that keep coming back

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { TOPICS, categoryMembersURL, categorySearchURL, pageLookupURL } = require('./topics.js');
+const { TOPICS, categoryMembersURL, categorySearchURL, pageLookupURL, randomURL, sectionsURL } = require('./topics.js');
 
 test('defines sections backed by real Wikipedia category titles', () => {
   assert.equal(TOPICS.physics.category, 'Category:Physics');
@@ -44,7 +44,30 @@ test('builds a page lookup API request with image data', () => {
   const url = new URL(pageLookupURL([1, 2, 3]));
 
   assert.equal(url.searchParams.get('pageids'), '1|2|3');
-  assert.equal(url.searchParams.get('prop'), 'extracts|pageimages|description|info');
+  assert.equal(url.searchParams.get('prop'), 'extracts|pageimages|description|info|pageprops');
+  assert.equal(url.searchParams.get('ppprop'), 'disambiguation');
   assert.equal(url.searchParams.get('exlimit'), 'max');
   assert.equal(url.searchParams.get('piprop'), 'thumbnail|original');
+});
+
+test('random batches request disambiguation pageprops in the chosen language', () => {
+  const url = new URL(randomURL(12, 'de'));
+
+  assert.equal(url.hostname, 'de.wikipedia.org');
+  assert.equal(url.searchParams.get('generator'), 'random');
+  assert.equal(url.searchParams.get('grnlimit'), '12');
+  assert.ok(url.searchParams.get('prop').split('|').includes('pageprops'));
+  assert.equal(url.searchParams.get('ppprop'), 'disambiguation');
+  // Commons only serves standard thumbnail widths; anything else is a 400.
+  assert.equal(url.searchParams.get('pithumbsize'), '330');
+});
+
+test('builds a sections request for an article by pageid', () => {
+  const url = new URL(sectionsURL(736, 'fr'));
+
+  assert.equal(url.hostname, 'fr.wikipedia.org');
+  assert.equal(url.searchParams.get('action'), 'parse');
+  assert.equal(url.searchParams.get('pageid'), '736');
+  assert.equal(url.searchParams.get('prop'), 'sections');
+  assert.equal(url.searchParams.get('origin'), '*');
 });

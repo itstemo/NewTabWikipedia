@@ -12,6 +12,18 @@
     <span aria-hidden="true">⚙</span> Settings
   </button>
 
+  <nav class="library-nav" aria-label="Library">
+    <button class="library-toggle" id="saved-toggle" type="button" aria-haspopup="dialog" aria-controls="shelf">Saved</button>
+    <button class="library-toggle" id="recent-toggle" type="button" aria-haspopup="dialog" aria-controls="shelf">Recent</button>
+  </nav>
+
+  <!-- Shown only when there is no entry at all to paint: a cold start that is
+       slow, offline, or failed. -->
+  <section class="status" id="status" hidden>
+    <p class="status-text" id="status-text"></p>
+    <button class="action" id="status-retry" type="button" hidden>Try again</button>
+  </section>
+
   <main class="entry" id="entry" hidden>
     <header class="head">
       <h1 class="headword"><a id="headword" href="#"></a></h1>
@@ -21,11 +33,28 @@
 
     <div class="text">
       <p class="body" id="extract"></p>
-      <p class="notice" id="notice" hidden></p>
+      <p class="notice" id="notice" hidden>
+        <span id="notice-text"></span>
+        <button class="notice-retry" id="notice-retry" type="button">Try again</button>
+      </p>
       <nav class="actions">
         <a class="action" id="read" href="#">Read on Wikipedia <span aria-hidden="true">&rarr;</span></a>
         <button class="action" id="another" type="button">Another entry <kbd>R</kbd></button>
       </nav>
+      <div class="tools" role="group" aria-label="Reader tools">
+        <button class="tool" id="previous" type="button" aria-disabled="true"><span aria-hidden="true">&larr;</span> Previous</button>
+        <button class="tool" id="save" type="button" aria-pressed="false">Save</button>
+        <button class="tool" id="explore-toggle" type="button" aria-expanded="false" aria-controls="explore">Explore</button>
+      </div>
+      <section class="explore" id="explore" hidden aria-labelledby="explore-heading">
+        <p class="panel-kicker" id="explore-heading">In this entry</p>
+        <p class="explore-status" id="explore-status"></p>
+        <ul class="explore-list">
+          <li hidden><a class="explore-link" href="#"></a></li>
+          <li hidden><a class="explore-link" href="#"></a></li>
+          <li hidden><a class="explore-link" href="#"></a></li>
+        </ul>
+      </section>
     </div>
 
     <figure class="plate">
@@ -40,6 +69,32 @@
   <dialog class="viewer" id="viewer">
     <img id="viewer-img" alt="">
   </dialog>
+
+  <dialog class="shelf" id="shelf" aria-labelledby="shelf-title">
+    <div class="shelf-inner">
+      <div class="settings-header">
+        <div>
+          <p class="panel-kicker">YOUR LIBRARY</p>
+          <h2 id="shelf-title">Saved</h2>
+        </div>
+        <button class="panel-close" id="shelf-close" type="button" aria-label="Close library">&times;</button>
+      </div>
+      <p class="shelf-note" id="shelf-note" hidden></p>
+      <ol class="shelf-list" id="shelf-list"></ol>
+      <div class="shelf-controls" id="recent-controls" hidden>
+        <button class="tool" id="recent-pause" type="button">Pause history</button>
+        <button class="tool" id="recent-clear" type="button">Clear history</button>
+      </div>
+    </div>
+    <template id="shelf-item">
+      <li class="shelf-item">
+        <button class="shelf-open" type="button"><span class="shelf-title"></span><span class="shelf-gloss"></span></button>
+        <button class="shelf-remove" type="button"><span aria-hidden="true">&times;</span></button>
+      </li>
+    </template>
+  </dialog>
+
+  <p class="visually-hidden" id="announce" role="status" aria-live="polite"></p>
 
   <aside class="settings-panel" id="settings-panel" hidden aria-label="New tab settings">
     <form id="settings-form">
@@ -83,7 +138,7 @@
         </fieldset>
       </div>
 
-      <fieldset class="topic-list">
+      <fieldset class="topic-list" aria-describedby="sections-lang-hint">
         <legend>Choose sections</legend>
         <label class="all-option"><input type="checkbox" name="topic" value="all"> All sections <span>random</span></label>
         <p class="topic-subhead">CURATED</p>
@@ -95,7 +150,7 @@
         <label><input type="checkbox" name="topic" value="art"> Art</label>
         <label><input type="checkbox" name="topic" value="music"> Music</label>
         <label><input type="checkbox" name="topic" value="literature"> Literature</label>
-        <p class="pref-hint" id="sections-lang-hint" hidden>Sections are drawn from English Wikipedia categories.</p>
+        <p class="pref-hint" id="sections-lang-hint" hidden>Sections are English Wikipedia categories, so they apply only in English. Other languages draw from all sections.</p>
       </fieldset>
 
       <section class="more-categories">
@@ -149,6 +204,7 @@
 
   <script src="credits.js"></script>
   <script src="topics.js"></script>
+  <script src="reader.js"></script>
   <script src="newtab.js"></script>
 </body>
 </html>

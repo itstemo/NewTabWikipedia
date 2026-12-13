@@ -2,6 +2,6 @@
   "name": "newtab-wikipedia",
   "private": true,
   "scripts": {
-    "test": "node --test apps/chrome-extension/topics.test.js"
+    "test": "node --test apps/chrome-extension/*.test.js"
   }
 }

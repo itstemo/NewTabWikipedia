@@ -9,17 +9,23 @@
  * cost a frame of empty page on every single tab.
  *
  * All filtering happens at write time, when entries enter the queue, so the
- * render path never blocks, retries, or discards.
+ * render path never blocks, retries, or discards. Pure logic lives in
+ * reader.js (tested under node); this file is the wiring.
  */
 
 const QUEUE_KEY = "wnt.queue";
 const LAST_KEY = "wnt.last";
 const SETTINGS_KEY = "wnt.settings";
 const STATS_KEY = "wnt.stats";
+const SAVED_KEY = "wnt.saved";
+const RECENT_KEY = "wnt.recent";
+const RECENT_PAUSED_KEY = "wnt.recent.paused";
+const CONSUMED_KEY = "wnt.consumed"; // ids only; keeps refills from re-queueing what was read
 
 const DEFAULT_SETTINGS = { topics: [], customCategories: [], theme: "system", language: "en", entryLength: "standard" };
 const DEFAULT_STATS = { articles: 0, links: 0 };
 const TOPICS = window.WikipediaTopics.TOPICS;
+const R = window.WikipediaReader;
 
 const THEMES = ["system", "light", "dark"];
 const ENTRY_LENGTHS = { brief: 340, standard: 640, long: 1100 };
@@ -28,48 +34,53 @@ const LANGUAGES = ["en", "es", "de", "fr", "it", "pt", "nl", "pl", "sv", "ja"];
 const QUEUE_TARGET = 8;   // a few days of casual use, offline
 const QUEUE_MIN = 4;      // top up when we drop below this
 const FETCH_COUNT = 12;   // over-fetch: filters reject a good share
-const MIN_EXTRACT = 300;  // shorter than this is a stub, not an entry
 const MAX_EXTRACT = 640;  // trimmed at a sentence boundary
-
-/* Random Wikipedia skews hard toward sports seasons, squad lists, election
- * tables and one-line athlete stubs — the length filter alone doesn't catch
- * them (a group-stage results table clears 500 characters easily). This is
- * the single knob for entry quality; widen it as you notice repeat offenders. */
-const REJECT_DESCRIPTION = /\b(sports? season|football season|association football|footballer|cricketer|baseball player|basketball player|ice hockey player|rugby|olympic|election|census-designated|unincorporated community|village in|commune in|genus of|species of (moth|fly|beetle|snail))\b/i;
-
-const REJECT_TITLE = /^(List of|\d{4}[–-]\d{2,4} |\d{4} (FIFA|UEFA|NCAA|Summer|Winter))/i;
+const PRELOAD_AHEAD = 2;  // plates warmed ahead of the reader
+const SAVED_LIMIT = 200;
+const RECENT_LIMIT = 30;
+const CONSUMED_LIMIT = 100;
+const BACK_LIMIT = 50;
+const EXPLORE_COUNT = 3;
 
 const el = (id) => document.getElementById(id);
 
-let current = null; // the entry on screen, for the full-size viewer
+let current = null; // the entry on screen, for the viewer and reader tools
+let currentStale = false;
 
 /* ----------------------------------------------------------- storage -- */
 
-function readQueue() {
+function readJSON(key, fallback) {
   try {
-    const raw = localStorage.getItem(QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-function writeQueue(queue) {
+function writeJSON(key, value) {
   try {
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* quota or private mode: the page still works, it just refetches */
+    return false;
   }
 }
 
-function readLast() {
-  try {
-    const raw = localStorage.getItem(LAST_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+function readList(key) {
+  const list = readJSON(key, []);
+  return Array.isArray(list) ? list : [];
+}
+
+const readQueue = () => readList(QUEUE_KEY);
+const writeQueue = (queue) => writeJSON(QUEUE_KEY, queue);
+const readLast = () => readJSON(LAST_KEY, null);
+const readConsumed = () => readList(CONSUMED_KEY);
+const historyPaused = () => readJSON(RECENT_PAUSED_KEY, false) === true;
+
+function recordConsumed(entry) {
+  if (historyPaused()) return;
+  writeJSON(CONSUMED_KEY, [...readConsumed(), R.idOf(entry)].slice(-CONSUMED_LIMIT));
 }
 
 function normalizeSettings(saved) {
@@ -91,38 +102,15 @@ function normalizeSettings(saved) {
   return { topics, customCategories, theme, language, entryLength };
 }
 
-function readSettings() {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    return normalizeSettings(raw ? JSON.parse(raw) : DEFAULT_SETTINGS);
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
-
-function writeSettings(settings) {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch { /* non-fatal */ }
-}
+const readSettings = () => normalizeSettings(readJSON(SETTINGS_KEY, DEFAULT_SETTINGS));
+const writeSettings = (settings) => writeJSON(SETTINGS_KEY, settings);
 
 function readStats() {
-  try {
-    const raw = localStorage.getItem(STATS_KEY);
-    const saved = raw ? JSON.parse(raw) : {};
-    return {
-      articles: Number.isFinite(saved.articles) ? saved.articles : DEFAULT_STATS.articles,
-      links: Number.isFinite(saved.links) ? saved.links : DEFAULT_STATS.links,
-    };
-  } catch {
-    return DEFAULT_STATS;
-  }
-}
-
-function writeStats(stats) {
-  try {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
-  } catch { /* non-fatal */ }
+  const saved = readJSON(STATS_KEY, {}) || {};
+  return {
+    articles: Number.isFinite(saved.articles) ? saved.articles : DEFAULT_STATS.articles,
+    links: Number.isFinite(saved.links) ? saved.links : DEFAULT_STATS.links,
+  };
 }
 
 function updateStatsUI() {
@@ -134,14 +122,22 @@ function updateStatsUI() {
 function incrementStat(name) {
   const stats = readStats();
   stats[name] += 1;
-  writeStats(stats);
+  writeJSON(STATS_KEY, stats);
   updateStatsUI();
+}
+
+/* Screen-reader announcements for state that changes without moving focus. */
+function announce(text) {
+  const region = el("announce");
+  region.textContent = "";
+  requestAnimationFrame(() => { region.textContent = text; });
 }
 
 /* ----------------------------------------------------------- settings -- */
 
 let draftSettings = null;
 let categorySearchTimer = null;
+let categorySearchSeq = 0;
 
 function hasSelection(settings) {
   return settings.topics.length > 0 || settings.customCategories.length > 0;
@@ -164,24 +160,23 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
 }
 
-function renderSettings() {
-  draftSettings = readSettings();
+/* Sections are English Wikipedia categories; off English they would be
+ * ignored, so they are shown disabled rather than silently doing nothing. */
+function syncLanguageControls(language) {
+  const english = language === "en";
+  el("sections-lang-hint").hidden = english;
   document.querySelectorAll('input[name="topic"]').forEach((input) => {
-    input.checked = input.value === "all"
-      ? !hasSelection(draftSettings)
-      : draftSettings.topics.includes(input.value);
+    if (input.value !== "all") input.disabled = !english;
   });
-  document.querySelectorAll('input[name="theme"]').forEach((input) => {
-    input.checked = input.value === draftSettings.theme;
-  });
-  document.querySelectorAll('input[name="length"]').forEach((input) => {
-    input.checked = input.value === draftSettings.entryLength;
-  });
-  el("language-select").value = draftSettings.language;
-  // Curated sections are English Wikipedia categories; hide the hint for en.
-  el("sections-lang-hint").hidden = draftSettings.language === "en";
-  renderCustomCategories();
-  updateStatsUI();
+  document.querySelectorAll("#more-toggle, #category-search, .category-result, .selected-category")
+    .forEach((control) => { control.disabled = !english; });
+  if (!english) setMoreOpen(false);
+}
+
+function setMoreOpen(open) {
+  el("more-categories-body").hidden = !open;
+  el("more-toggle").setAttribute("aria-expanded", String(open));
+  el("more-toggle").querySelector("span").textContent = open ? "−" : "+";
 }
 
 function refreshTopicInputs() {
@@ -191,6 +186,20 @@ function refreshTopicInputs() {
       : draftSettings.topics.includes(input.value);
   });
   renderCustomCategories();
+}
+
+function renderSettings() {
+  draftSettings = readSettings();
+  refreshTopicInputs();
+  document.querySelectorAll('input[name="theme"]').forEach((input) => {
+    input.checked = input.value === draftSettings.theme;
+  });
+  document.querySelectorAll('input[name="length"]').forEach((input) => {
+    input.checked = input.value === draftSettings.entryLength;
+  });
+  el("language-select").value = draftSettings.language;
+  syncLanguageControls(draftSettings.language);
+  updateStatsUI();
 }
 
 function setSettingsOpen(open) {
@@ -260,6 +269,19 @@ function fullSrc(entry) {
   return atWidth(entry.thumbnail, step(need, cap(entry)));
 }
 
+/* Fills the browser's HTTP cache so the plate is already decoded by the time
+ * an entry reaches the front of the queue. Only the next few: the tail of
+ * the queue may wait days, and its images would be evicted unseen. */
+const preloaded = new Set();
+
+function preloadAhead() {
+  for (const entry of R.preloadTargets(readQueue(), preloaded, PRELOAD_AHEAD)) {
+    if (!commonsFilePage(entry.thumbnail)) continue;
+    preloaded.add(R.idOf(entry));
+    new Image().src = plateSrc(entry);
+  }
+}
+
 /* ------------------------------------------------------------ render -- */
 
 function trimExtract(text) {
@@ -271,6 +293,11 @@ function trimExtract(text) {
   return stop > limit * 0.5 ? cut.slice(0, stop + 1) : cut.trimEnd() + "…";
 }
 
+function setNotice(text) {
+  el("notice").hidden = !text;
+  el("notice-text").textContent = text || "";
+}
+
 function render(entry, { stale = false } = {}) {
   document.title = entry.title;
 
@@ -279,17 +306,12 @@ function render(entry, { stale = false } = {}) {
   el("headword").href = entry.url;
   el("read").href = entry.url;
   el("extract").textContent = trimExtract(entry.extract);
-
-  const notice = el("notice");
-  notice.hidden = !stale;
-  if (stale) {
-    notice.textContent =
-      "Showing a saved entry. New ones will load when you're back online.";
-  }
+  setNotice(stale ? "Showing a saved entry. New ones will load when you're back online." : "");
 
   const img = el("plate-img");
   const button = el("plate-btn");
   current = entry;
+  currentStale = stale;
   const credit = commonsFilePage(entry.thumbnail);
   if (credit) {
     el("plate-credit").href = credit;
@@ -314,62 +336,220 @@ function render(entry, { stale = false } = {}) {
   el("index-letter").textContent = letter;
   el("index-number").textContent = "№ " + entry.pageid;
 
+  el("status").hidden = true;
   el("entry").hidden = false;
-  if (!stale) incrementStat("articles");
+  resetExplore();
+  updateReaderUI();
 
-  try {
-    localStorage.setItem(LAST_KEY, JSON.stringify(entry));
-  } catch { /* non-fatal */ }
+  writeJSON(LAST_KEY, entry);
+}
+
+/* ---------------------------------------------------------- history -- */
+
+/* Per-tab trail for Previous, seeded at boot with the entry the last tab
+ * showed, so Previous works from the very first paint. */
+const backStack = [];
+
+const canGoBack = () => backStack.some((entry) => R.idOf(entry) !== R.idOf(current));
+
+/* Every route onto the page goes through here. `fresh` entries come off the
+ * queue and count as encountered; revisits (Previous, the library) do not. */
+function show(entry, { stale = false, fresh = false, back = false } = {}) {
+  if (!historyPaused() && !back && current && R.idOf(current) !== R.idOf(entry)) {
+    backStack.push(current);
+    if (backStack.length > BACK_LIMIT) backStack.shift();
+  }
+  render(entry, { stale });
+  if (fresh) incrementStat("articles");
+  if (!stale && !historyPaused()) writeJSON(RECENT_KEY, R.remember(readList(RECENT_KEY), entry, RECENT_LIMIT));
+}
+
+function showPrevious() {
+  while (backStack.length && R.idOf(backStack.at(-1)) === R.idOf(current)) backStack.pop();
+  const entry = backStack.pop();
+  if (entry) show(entry, { back: true });
+}
+
+function updateReaderUI() {
+  const saved = Boolean(current) && R.contains(readList(SAVED_KEY), current);
+  el("save").setAttribute("aria-pressed", String(saved));
+  el("previous").setAttribute("aria-disabled", String(!canGoBack()));
+}
+
+function toggleSave() {
+  if (!current) return;
+  const list = readList(SAVED_KEY);
+  const wasSaved = R.contains(list, current);
+  if (!wasSaved && list.length >= SAVED_LIMIT) {
+    setNotice("Saved is full. Remove an entry before saving another.");
+    return;
+  }
+  if (!writeJSON(SAVED_KEY, R.toggle(list, current, SAVED_LIMIT))) {
+    setNotice("Storage unavailable. Your changes could not be saved.");
+    return;
+  }
+  setNotice("");
+  updateReaderUI();
+  announce(wasSaved ? `Removed ${current.title} from Saved.` : `Saved ${current.title}.`);
+}
+
+/* ---------------------------------------------------------- library -- */
+
+let shelfMode = "saved";
+
+function shelfItem(entry, removable, index) {
+  const node = el("shelf-item").content.firstElementChild.cloneNode(true);
+  node.querySelector(".shelf-title").textContent = entry.title;
+  node.querySelector(".shelf-gloss").textContent = entry.description || "";
+  node.querySelector(".shelf-open").addEventListener("click", () => {
+    el("shelf").close();
+    show(entry);
+  });
+  const remove = node.querySelector(".shelf-remove");
+  remove.hidden = !removable;
+  remove.setAttribute("aria-label", `Remove ${entry.title} from Saved`);
+  remove.addEventListener("click", () => {
+    writeJSON(SAVED_KEY, R.forget(readList(SAVED_KEY), entry));
+    renderShelf();
+    updateReaderUI();
+    announce(`Removed ${entry.title} from Saved.`);
+    // Keep focus in the list rather than dropping it to the document.
+    const opens = el("shelf-list").querySelectorAll(".shelf-open");
+    (opens[index] || opens[index - 1] || el("shelf-close")).focus();
+  });
+  return node;
+}
+
+function renderShelf() {
+  const saved = shelfMode === "saved";
+  const paused = historyPaused();
+  const items = readList(saved ? SAVED_KEY : RECENT_KEY);
+
+  el("shelf-title").textContent = saved ? "Saved" : "Recent";
+  el("recent-controls").hidden = saved;
+  el("recent-pause").textContent = paused ? "Resume history" : "Pause history";
+  el("recent-clear").disabled = !items.length;
+
+  let note = "";
+  if (saved && !items.length) note = "Nothing saved yet. Use Save on any entry to keep it here.";
+  else if (!saved && paused) note = "History is paused. Entries you read are not being recorded.";
+  else if (!saved && !items.length) note = "Entries you read will be listed here.";
+  el("shelf-note").hidden = !note;
+  el("shelf-note").textContent = note;
+
+  el("shelf-list").replaceChildren(...items.map((entry, index) => shelfItem(entry, saved, index)));
+}
+
+function openShelf(mode) {
+  shelfMode = mode;
+  renderShelf();
+  el("shelf").showModal();
+}
+
+function wireLibrary() {
+  const shelf = el("shelf");
+  el("saved-toggle").addEventListener("click", () => openShelf("saved"));
+  el("recent-toggle").addEventListener("click", () => openShelf("recent"));
+  el("shelf-close").addEventListener("click", () => shelf.close());
+  // The dialog box itself is unpadded, so a click landing on it is a backdrop click.
+  shelf.addEventListener("click", (event) => { if (event.target === shelf) shelf.close(); });
+
+  el("recent-pause").addEventListener("click", () => {
+    const paused = !historyPaused();
+    writeJSON(RECENT_PAUSED_KEY, paused);
+    renderShelf();
+    announce(paused ? "History paused." : "History resumed.");
+  });
+
+  el("recent-clear").addEventListener("click", () => {
+    writeJSON(RECENT_KEY, []);
+    localStorage.removeItem(CONSUMED_KEY);
+    backStack.length = 0; // Previous would otherwise still walk the cleared trail
+    updateReaderUI();
+    renderShelf();
+    el("shelf-close").focus();
+    announce("History cleared.");
+  });
+
+  el("previous").addEventListener("click", () => {
+    if (canGoBack()) showPrevious();
+  });
+  el("save").addEventListener("click", toggleSave);
+
+  // Another tab saved or unsaved the entry this tab is showing.
+  window.addEventListener("storage", (event) => {
+    if (event.key === RECENT_KEY && event.newValue === "[]") {
+      backStack.length = 0;
+      updateReaderUI();
+      if (shelf.open) renderShelf();
+    }
+    if (event.key === SAVED_KEY || event.key === null) updateReaderUI();
+  });
+}
+
+/* ---------------------------------------------------------- explore -- */
+
+const sectionCache = new Map();
+
+function fillExplore(entry, sections) {
+  document.querySelectorAll(".explore-list li").forEach((item, index) => {
+    const section = sections[index];
+    const link = item.querySelector("a");
+    item.hidden = !section;
+    // Plain text through textContent only; the heading markup never reaches the DOM.
+    link.textContent = section ? section.label : "";
+    link.href = section ? R.sectionLink(entry.url, section.anchor) : "#";
+  });
+}
+
+function resetExplore() {
+  el("explore").hidden = true;
+  el("explore-toggle").setAttribute("aria-expanded", "false");
+  el("explore-status").textContent = "";
+  fillExplore(null, []);
+}
+
+/* On demand only: nothing about Explore touches the network until asked. */
+async function toggleExplore() {
+  const panel = el("explore");
+  const status = el("explore-status");
+  if (!panel.hidden || !current) {
+    resetExplore();
+    return;
+  }
+  panel.hidden = false;
+  el("explore-toggle").setAttribute("aria-expanded", "true");
+
+  const entry = current;
+  const id = R.idOf(entry);
+  let sections = sectionCache.get(id);
+  if (!sections) {
+    status.textContent = "Finding sections…";
+    try {
+      const language = R.languageOf(entry.url);
+      if (!language) throw new Error("not a Wikipedia article");
+      const data = await fetchJSON(window.WikipediaTopics.sectionsURL(entry.pageid, language));
+      sections = R.pickSections(data?.parse?.sections, EXPLORE_COUNT);
+      sectionCache.set(id, sections);
+    } catch {
+      sections = null;
+    }
+    if (current !== entry || panel.hidden) return; // the reader moved on
+  }
+
+  if (!sections) status.textContent = "Sections couldn't be loaded right now.";
+  else status.textContent = sections.length ? "" : "This entry has no sections to explore.";
+  fillExplore(entry, sections || []);
+  if (sections?.length) announce(`${sections.length} sections to explore.`);
+  else announce(status.textContent);
 }
 
 /* ------------------------------------------------------------- fetch -- */
 
-/* One request for a dozen entries. The per-article random/summary endpoint
- * would cost one round trip each to refill the queue. */
-function apiUrl(language) {
-  const params = new URLSearchParams({
-    action: "query",
-    format: "json",
-    formatversion: "2",
-    origin: "*",
-    generator: "random",
-    grnnamespace: "0",
-    grnlimit: String(FETCH_COUNT),
-    prop: "extracts|pageimages|description|info",
-    exintro: "1",
-    explaintext: "1",
-    exlimit: "max",
-    // `original` comes back in the same request, so the full-size view costs
-    // no extra round trip — only its dimensions, which cap what we ask for.
-    piprop: "thumbnail|original",
-    pithumbsize: "330", // a standard step; see STEPS above
-    inprop: "url",
-  });
-  return `${window.WikipediaTopics.apiBase(language)}?${params}`;
-}
-
-function keep(page) {
-  if (!page.extract || page.extract.length < MIN_EXTRACT) return false;
-  if (REJECT_TITLE.test(page.title)) return false;
-  if (page.description && REJECT_DESCRIPTION.test(page.description)) return false;
-  return true;
-}
-
-function toEntry(page) {
-  // Stored unresized. The size is chosen at render time, when the device
-  // pixel ratio is actually known.
-  return {
-    pageid: page.pageid,
-    title: page.title,
-    width: page.original?.width || 0,
-    // An SVG's nominal width is not a resolution limit; it rasterises at any
-    // size, so it must not be capped by it.
-    vector: /\.svg$/i.test(page.original?.source || ""),
-    description: page.description || "",
-    extract: page.extract,
-    thumbnail: page.thumbnail?.source || null,
-    url: page.fullurl,
-  };
+async function fetchJSON(url) {
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
 }
 
 function shuffle(items) {
@@ -379,12 +559,6 @@ function shuffle(items) {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-async function fetchJSON(url) {
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
 }
 
 async function fetchCategoryEntries(categories, language) {
@@ -399,11 +573,12 @@ async function fetchCategoryEntries(categories, language) {
   if (!pageIds.length) return [];
 
   const data = await fetchJSON(window.WikipediaTopics.pageLookupURL([...new Set(pageIds)], language));
-  return (data?.query?.pages || []).filter(keep).map(toEntry);
+  return (data?.query?.pages || []).filter(R.keepPage).map(R.toEntry);
 }
 
-async function fetchEntries() {
-  const settings = readSettings();
+/* Settings are passed in, not re-read, so callers can tell whether the
+ * results still match the settings in force when they arrive. */
+async function fetchEntries(settings) {
   // Curated and custom sections are English Wikipedia categories — other
   // languages fall back to pure random until the sections map across.
   const categories = settings.language === "en" ? [
@@ -412,46 +587,31 @@ async function fetchEntries() {
   ] : [];
   if (categories.length) return fetchCategoryEntries(categories, settings.language);
 
-  const data = await fetchJSON(apiUrl(settings.language));
-  return (data?.query?.pages || []).filter(keep).map(toEntry);
+  const data = await fetchJSON(window.WikipediaTopics.randomURL(FETCH_COUNT, settings.language));
+  return (data?.query?.pages || []).filter(R.keepPage).map(R.toEntry);
 }
 
-/* Fills the browser's HTTP cache so the plate is already decoded by the time
- * this entry reaches the front of the queue. */
-function preload(entry) {
-  if (commonsFilePage(entry.thumbnail)) new Image().src = plateSrc(entry);
-}
+const currentKey = () => R.contentKey(readSettings());
 
-let toppingUp = false;
-
-async function topUp() {
-  if (toppingUp) return; // overlapping calls would double-fetch a batch
-  toppingUp = true;
-  try {
-    let queue = readQueue();
-    if (queue.length >= QUEUE_MIN) return;
-
-    // Two passes at most: filters are aggressive, one batch may not be enough.
-    for (let attempt = 0; attempt < 2 && queue.length < QUEUE_TARGET; attempt++) {
-      let fresh;
-      try {
-        fresh = await fetchEntries();
-      } catch {
-        return; // Silent. A new tab never shows a network error.
-      }
-      const seen = new Set(queue.map((e) => e.pageid));
-      for (const entry of fresh) {
-        if (queue.length >= QUEUE_TARGET) break;
-        if (seen.has(entry.pageid)) continue;
-        seen.add(entry.pageid);
-        preload(entry);
-        queue.push(entry);
-      }
-      writeQueue(queue);
-    }
-  } finally {
-    toppingUp = false;
-  }
+/* Background refill. One tab at a time holds the lock; the others skip, and
+ * find the queue full on their next turn. Failures stay silent here — the
+ * queue is the fallback. */
+function topUp() {
+  return R.withLock(navigator.locks, "wnt.refill", async () => {
+    try {
+      await R.refill({
+        settings: readSettings(),
+        readQueue,
+        writeQueue,
+        fetchEntries,
+        currentKey,
+        consumed: readConsumed,
+        min: QUEUE_MIN,
+        target: QUEUE_TARGET,
+      });
+    } catch { /* offline or rate-limited: try again on the next tab */ }
+    preloadAhead();
+  });
 }
 
 /* -------------------------------------------------------------- boot -- */
@@ -462,24 +622,68 @@ function advance() {
   const entry = queue.shift();
   if (!entry) return false;
   writeQueue(queue);
-  render(entry);
+  recordConsumed(entry);
+  show(entry, { fresh: true });
   return true;
 }
 
-async function coldStart() {
-  // First install, or an empty queue. Happens rarely; fetch inline.
-  try {
-    const fresh = await fetchEntries();
-    if (fresh.length) {
-      fresh.forEach(preload);
-      writeQueue(fresh.slice(1, QUEUE_TARGET + 1));
-      render(fresh[0]);
-      return;
-    }
-  } catch { /* fall through to the saved entry */ }
+const STATUS = {
+  loading: { text: "Opening the encyclopedia…", retry: false },
+  offline: { text: "You're offline. An entry will appear as soon as you're back.", retry: true },
+  failed: { text: "Wikipedia couldn't be reached.", retry: true },
+};
 
+/* Only used when there is nothing at all to paint. */
+function setStatus(kind) {
+  const { text, retry } = STATUS[kind];
+  el("status").hidden = false;
+  el("status-text").textContent = text;
+  el("status-retry").hidden = !retry;
+  announce(text);
+}
+
+let coldRun = 0;
+
+/* First install, an empty queue, or new settings. The one place the network
+ * is on the critical path, so it is the one place failure is made visible. */
+async function coldStart() {
+  const run = ++coldRun;
+  const settings = readSettings();
+  const key = R.contentKey(settings);
+  const slow = setTimeout(() => { if (!current && run === coldRun) setStatus("loading"); }, 400);
+
+  let fresh = [];
+  try {
+    fresh = await fetchEntries(settings);
+  } catch { /* handled below */ } finally {
+    clearTimeout(slow);
+  }
+
+  if (run !== coldRun) return false;          // a newer cold start owns the page
+  if (currentKey() !== key) return coldStart(); // settings changed in another tab
+
+  const consumed = readConsumed();
+  const unseen = R.mergeQueue([], fresh, { exclude: consumed });
+  const [first, ...rest] = unseen.length ? unseen : fresh;
+  if (first) {
+    writeQueue(R.mergeQueue(readQueue(), rest, { exclude: [...consumed, R.idOf(first)], target: QUEUE_TARGET }));
+    recordConsumed(first);
+    show(first, { fresh: true });
+    preloadAhead();
+    return true;
+  }
+
+  const offline = navigator.onLine === false;
+  if (current) {
+    // Keep the page as it is and say why it didn't change.
+    setNotice(offline ? "You're offline. New entries will load when you're back." : "A new entry couldn't be loaded.");
+    announce(el("notice-text").textContent);
+    return false;
+  }
   const last = readLast();
-  if (last) render(last, { stale: true });
+  if (last && R.languageOf(last.url) === settings.language) show(last, { stale: true });
+  else setStatus(offline ? "offline" : "failed");
+  return false;
 }
 
 /* The full-size view is loaded on click and never before: no point spending
@@ -504,6 +708,7 @@ function wireViewer() {
 async function searchCategories(query) {
   const status = el("category-search-status");
   const trimmed = query.trim();
+  const seq = ++categorySearchSeq; // a slow earlier search must not overwrite a later one
   if (trimmed.length < 2) {
     status.textContent = trimmed ? "Type at least two letters." : "";
     document.querySelectorAll(".category-result").forEach((button) => { button.hidden = true; });
@@ -516,6 +721,7 @@ async function searchCategories(query) {
     // apply when language is "en" — a localized namespace (e.g. "Kategorie:")
     // would be filtered out below and the search would always come up empty.
     const data = await fetchJSON(window.WikipediaTopics.categorySearchURL(trimmed, 10, "en"));
+    if (seq !== categorySearchSeq) return;
     const results = (data?.query?.search || [])
       .filter((item) => item.title?.startsWith("Category:"))
       .map((item) => ({ title: item.title, label: item.title.replace(/^Category:/, "") }));
@@ -530,7 +736,7 @@ async function searchCategories(query) {
     });
     status.textContent = results.length ? "Select a section to add it." : "No matching sections found.";
   } catch {
-    status.textContent = "Wikipedia could not be searched right now.";
+    if (seq === categorySearchSeq) status.textContent = "Wikipedia could not be searched right now.";
   }
 }
 
@@ -557,7 +763,7 @@ function syncPrefDraft(event) {
   else if (input.name === "length") draftSettings.entryLength = input.value;
   else if (input.name === "language") {
     draftSettings.language = input.value;
-    el("sections-lang-hint").hidden = input.value === "en";
+    syncLanguageControls(input.value);
   }
 }
 
@@ -578,16 +784,10 @@ function syncTopicDraft(event) {
 }
 
 function wireSettings() {
-  const toggle = el("settings-toggle");
-  const close = el("settings-close");
-  const form = el("settings-form");
-  const moreToggle = el("more-toggle");
-  const moreBody = el("more-categories-body");
-
-  toggle.addEventListener("click", () => {
+  el("settings-toggle").addEventListener("click", () => {
     setSettingsOpen(el("settings-panel").hidden);
   });
-  close.addEventListener("click", () => setSettingsOpen(false));
+  el("settings-close").addEventListener("click", () => setSettingsOpen(false));
 
   document.querySelectorAll('input[name="topic"]').forEach((input) => {
     input.addEventListener("change", syncTopicDraft);
@@ -598,12 +798,7 @@ function wireSettings() {
   });
   el("language-select").addEventListener("change", syncPrefDraft);
 
-  moreToggle.addEventListener("click", () => {
-    const open = moreBody.hidden;
-    moreBody.hidden = !open;
-    moreToggle.setAttribute("aria-expanded", String(open));
-    moreToggle.querySelector("span").textContent = open ? "−" : "+";
-  });
+  el("more-toggle").addEventListener("click", () => setMoreOpen(el("more-categories-body").hidden));
 
   el("category-search").addEventListener("input", (event) => {
     clearTimeout(categorySearchTimer);
@@ -620,7 +815,7 @@ function wireSettings() {
     button.addEventListener("click", () => removeCustomCategory(button.dataset.category));
   });
 
-  form.addEventListener("submit", (event) => {
+  el("settings-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const next = normalizeSettings(draftSettings || DEFAULT_SETTINGS);
     const previous = readSettings();
@@ -632,20 +827,13 @@ function wireSettings() {
     }
 
     // Only content settings invalidate the queue; a theme or length change
-    // applies in place. A queue from another language never leaks through.
-    const sorted = (items) => JSON.stringify(items.map((item) => item.title ?? item).sort());
-    const contentChanged = previous.language !== next.language
-      || sorted(previous.topics) !== sorted(next.topics)
-      || sorted(previous.customCategories) !== sorted(next.customCategories);
-    if (!contentChanged) return;
-
+    // applies in place. A queue from another language never leaks through,
+    // and any refill still in flight drops its batch (see R.refill).
+    if (R.contentKey(previous) === R.contentKey(next)) return;
     writeQueue([]);
-    if (previous.language !== next.language) localStorage.removeItem(LAST_KEY);
-    el("entry").hidden = true;
-    (async () => {
-      await coldStart();
-      await topUp();
-    })();
+    localStorage.removeItem(LAST_KEY);
+    // The current entry stays up until its replacement arrives.
+    runColdStart();
   });
 }
 
@@ -655,15 +843,7 @@ function wireSettings() {
 let refreshing = false;
 let lastAdvanceAt = 0;
 
-async function showNext() {
-  if (refreshing) return;
-  const now = Date.now();
-  if (now - lastAdvanceAt < 350) return;
-  lastAdvanceAt = now;
-  if (advance()) {
-    topUp();
-    return;
-  }
+async function runColdStart() {
   refreshing = true;
   try {
     await coldStart();
@@ -673,37 +853,75 @@ async function showNext() {
   topUp();
 }
 
+function showNext() {
+  if (refreshing) return;
+  const now = Date.now();
+  if (now - lastAdvanceAt < 350) return;
+  lastAdvanceAt = now;
+  if (advance()) {
+    preloadAhead();
+    topUp();
+    return;
+  }
+  runColdStart();
+}
+
 function trackLinkOpen() {
   incrementStat("links");
 }
 
 function boot() {
-  // Synchronous, before first paint: theme must be set before CSS resolves.
+  el("read").closest("nav").setAttribute("aria-label", "Entry");
+  // Synchronous, before first paint: theme must be set before CSS resolves,
+  // and a warm queue paints in this same turn. Nothing awaits before it.
   applyTheme(readSettings().theme);
+  const last = readLast();
+  if (last && !historyPaused() && R.languageOf(last.url) === readSettings().language) backStack.push(last);
+  const warm = advance();
+
   wireViewer();
   wireSettings();
+  wireLibrary();
   el("headword").addEventListener("click", trackLinkOpen);
   el("read").addEventListener("click", trackLinkOpen);
+  el("explore").addEventListener("click", (event) => {
+    if (event.target.closest(".explore-link")) trackLinkOpen();
+  });
+  el("explore-toggle").addEventListener("click", toggleExplore);
+  el("another").addEventListener("click", showNext);
+  el("status-retry").addEventListener("click", showNext);
+  el("notice-retry").addEventListener("click", showNext);
   updateStatsUI();
 
-  if (advance()) {
+  if (!warm && last && R.languageOf(last.url) === readSettings().language) {
+    show(last, { stale: true });
+    topUp().then(() => {
+      if (currentStale && readQueue().length) setNotice("");
+    });
+  } else if (warm) {
     // Painted from cache. Refill in the background, off the critical path.
+    preloadAhead();
     topUp();
   } else {
-    coldStart();
+    runColdStart();
   }
 
-  el("another").addEventListener("click", showNext);
+  // Back online: an empty page retries at once; a page showing an old entry
+  // just refills quietly rather than swapping text under the reader.
+  window.addEventListener("online", () => {
+    if (!current) showNext();
+    else if (currentStale) topUp();
+  });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !el("settings-panel").hidden) {
+    if (e.key === "Escape" && !el("settings-panel").hidden && !el("shelf").open) {
       setSettingsOpen(false);
       return;
     }
     if (e.key !== "r" && e.key !== "R") return;
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (el("viewer").open) return; // Escape closes the viewer; R does nothing
-    if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    if (el("viewer").open || el("shelf").open || !el("settings-panel").hidden) return; // R never acts behind a dialog
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
     e.preventDefault();
     showNext();
   });

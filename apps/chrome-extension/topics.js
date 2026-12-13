@@ -36,15 +36,49 @@
     return url.toString();
   }
 
-  function pageLookupURL(pageIds, language) {
+  // `ppprop=disambiguation` makes pageprops present only on disambiguation
+  // pages, so the filter can test for presence alone.
+  const ENTRY_PROPS = 'extracts|pageimages|description|info|pageprops';
+
+  function build(language, params) {
     const url = new URL(apiBase(language));
-    const params = {
+    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+    return url.toString();
+  }
+
+  /* One request for a dozen entries. The per-article random/summary endpoint
+   * would cost one round trip each to refill the queue. */
+  function randomURL(count, language) {
+    return build(language, {
+      action: 'query',
+      format: 'json',
+      formatversion: '2',
+      origin: '*',
+      generator: 'random',
+      grnnamespace: '0',
+      grnlimit: String(count),
+      prop: ENTRY_PROPS,
+      ppprop: 'disambiguation',
+      exintro: '1',
+      explaintext: '1',
+      exlimit: 'max',
+      // `original` comes back in the same request, so the full-size view costs
+      // no extra round trip — only its dimensions, which cap what we ask for.
+      piprop: 'thumbnail|original',
+      pithumbsize: '330', // a standard Commons step; see STEPS in newtab.js
+      inprop: 'url',
+    });
+  }
+
+  function pageLookupURL(pageIds, language) {
+    return build(language, {
       action: 'query',
       format: 'json',
       formatversion: '2',
       origin: '*',
       pageids: pageIds.join('|'),
-      prop: 'extracts|pageimages|description|info',
+      prop: ENTRY_PROPS,
+      ppprop: 'disambiguation',
       exintro: '1',
       explaintext: '1',
       exsentences: '5',
@@ -52,9 +86,19 @@
       piprop: 'thumbnail|original',
       pithumbsize: '900',
       inprop: 'url',
-    };
-    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
-    return url.toString();
+    });
+  }
+
+  // Section headings of one article, for Explore. Fetched on demand only.
+  function sectionsURL(pageid, language) {
+    return build(language, {
+      action: 'parse',
+      format: 'json',
+      formatversion: '2',
+      origin: '*',
+      pageid: String(pageid),
+      prop: 'sections',
+    });
   }
 
   function categorySearchURL(query, limit = 10, language) {
@@ -73,7 +117,7 @@
     return url.toString();
   }
 
-  const api = { TOPICS, apiBase, categoryMembersURL, categorySearchURL, pageLookupURL };
+  const api = { TOPICS, apiBase, categoryMembersURL, categorySearchURL, pageLookupURL, randomURL, sectionsURL };
   global.WikipediaTopics = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -1,6 +1,6 @@
 # Curiosaria release checklist
 
-Use **Curiosaria** for the iOS app and widget and **An Atlas of Tangents** for the App Store subtitle. Chrome uses **Curiosaria — Wikipedia™ New Tab**. The [Wikimedia app guidelines](https://foundation.wikimedia.org/wiki/Legal:Wikimedia_Developer_App_Guidelines) allow descriptive use of the content source. Keep Curiosaria first, use the trademark symbol on first mention and avoid any suggestion of endorsement. Keep the existing URL scheme, bundle IDs and widget kind.
+Use **Curiosaria** on the Home Screen and widget. Proposed App Store name — **Curiosaria — Wikipedia™ Reader** (30 characters). Subtitle — **An Atlas of Tangents**. Keep **Curiosaria** as the fallback listing name. Include the Wikimedia guidelines in review notes and be ready to document permission under [Apple sections 5.2.1 and 5.2.2](https://developer.apple.com/app-store/review/guidelines/#intellectual-property). Chrome uses **Curiosaria — Wikipedia™ New Tab**. The [Wikimedia app guidelines](https://foundation.wikimedia.org/wiki/Legal:Wikimedia_Developer_App_Guidelines) allow descriptive use of the content source. Keep Curiosaria first, use the trademark symbol on first mention and avoid any suggestion of endorsement. Keep the existing URL scheme, bundle IDs and widget kind.
 
 ## Local checks
 

@@ -705,6 +705,7 @@ kbd {
 @media (min-width: 861px) and (min-height: 660px) {
   body { padding-top: max(86px, 4vh); }
   .masthead {
+    display: block;
     position: absolute;
     top: 24px;
     left: 50%;

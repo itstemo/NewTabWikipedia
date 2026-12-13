@@ -871,6 +871,7 @@ function trackLinkOpen() {
 }
 
 function boot() {
+  el("read").closest("nav").setAttribute("aria-label", "Entry");
   // Synchronous, before first paint: theme must be set before CSS resolves,
   // and a warm queue paints in this same turn. Nothing awaits before it.
   applyTheme(readSettings().theme);

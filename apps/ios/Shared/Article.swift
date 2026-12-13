@@ -8,7 +8,17 @@ struct Article: Codable, Identifiable {
     let url: URL
     let imageURL: URL?
 
-    var id: Int { pageId }
+    /// Wikipedia language edition, read from the article URL host
+    /// ("de.wikipedia.org" → "de"). Derived rather than stored, so articles
+    /// cached by older builds decode unchanged.
+    var edition: String {
+        url.host?.split(separator: ".").first.map { String($0).lowercased() } ?? "en"
+    }
+
+    /// Page ids are only unique within an edition — "en:819".
+    var key: String { "\(edition):\(pageId)" }
+
+    var id: String { key }
 }
 
 // MARK: - API shapes
@@ -19,6 +29,8 @@ struct WikiQueryResponse: Decodable {
         let categorymembers: [Member]?
     }
     struct Page: Decodable {
+        struct Properties: Decodable { let disambiguation: String? }
+        let pageprops: Properties?
         let pageid: Int?
         let title: String?
         let description: String?

@@ -4,7 +4,7 @@ Native SwiftUI app + WidgetKit extension. No third-party dependencies.
 
 ```text
 App/        SwiftUI app — article view, plate zoom, in-app Safari, settings, stats
-Widget/     WidgetKit extension — small and medium Home Screen widgets
+Widget/     WidgetKit extension — Home Screen and Lock Screen widgets
 Shared/     Wikipedia client, filters, App Group store (compiled into both targets)
 Resources/  Spectral + IBM Plex Mono (TTF), asset catalog
 project.yml XcodeGen spec — the source of truth for the project
@@ -36,24 +36,17 @@ App Store builds need a development team set on both targets
 
 ## How the widget stays fresh
 
-The widget **feeds itself**. When WidgetKit asks the extension for a
-timeline, `Provider.getTimeline` fetches a batch of articles from the
-Wikipedia API and schedules them at the user's refresh interval (default 6
-hours), then hands back `policy: .atEnd` — so WidgetKit asks again when the
-timeline is spent. The app does not need to run for the widget to update.
+The Home Screen widget requests 12 random candidates and schedules up to four eligible articles, allowing the last article a full interval. The system controls actual refresh timing. On failure a cached article can cover a retry with bounded backoff. Only the medium widget downloads pictures. Turn off Show Images in Edit Widget to disable these.
 
-Data crosses the app ↔ widget boundary through the App Group
-`group.com.temo.wikipedia.newtab` (see `Shared/SharedStore.swift`):
+The rectangular and inline Lock Screen widgets rotate eight bundled English picks by default. Enable live articles in Edit Widget to follow the app's edition and topics. Live content may contain sensitive subjects.
 
-- **Settings** — theme, language, sections, entry length, refresh interval.
-  Changing them calls `WidgetCenter.reloadAllTimelines()`.
-- **Article cache** — every article that enters a timeline is cached by
-  pageId, so a widget tap resolves hours later via
-  `wikipedia-newtab://article/<pageId>`.
-- **Latest article + stats** — cold start and offline fallback.
+The app and widget share preferences and article snapshots through `group.com.temo.wikipedia.newtab`. Taps use `wikipedia-newtab://article/<edition>/<pageId>`. The reader accepts older ID-only URLs and can fetch missing entries. The widget snapshot is separate from the 60-item app cache.
 
-iOS budgets widget reloads (roughly 40–70 per day for a frequently viewed
-widget); actual refresh timing is always approximate.
+Run the pure widget tests from this folder on macOS.
+
+```sh
+swiftc $(find Shared -name "*.swift" ! -name Palette.swift) Tests/Widget/main.swift -o /tmp/widget-tests && /tmp/widget-tests
+```
 
 ## Design
 

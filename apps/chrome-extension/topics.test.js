@@ -11,6 +11,18 @@ test('defines sections backed by real Wikipedia category titles', () => {
   assert.equal(TOPICS.all.category, null);
 });
 
+test('credits link to the original Commons file or skip unknown sources', () => {
+  const credit = require('./credits.js');
+  const base = 'https://upload.wikimedia.org/wikipedia/commons/';
+  const page = 'https://commons.wikimedia.org/wiki/File:A%20map.svg';
+  assert.equal(credit(base + 'thumb/a/af/A%20map.svg/330px-A.png'), page);
+  assert.equal(credit(base + 'a/af/A%20map.svg'), page);
+  for (const path of ['thumb/a/af/A.png', 'x/y/z', 'a/af/%']) {
+    assert.equal(credit(base + path), null);
+  }
+  assert.equal(credit('https://example.com/wikipedia/commons/a/af/A.png'), null);
+});
+
 test('builds a category-members API request for article pages', () => {
   const url = new URL(categoryMembersURL('Category:Physics'));
 

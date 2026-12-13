@@ -1,5 +1,22 @@
+import AppIntents
+import ImageIO
 import SwiftUI
 import WidgetKit
+
+// MARK: - Configuration
+
+/// Per-widget options. Random articles can carry images people may not want
+/// on a shared or visible screen, so any widget can go text-only.
+struct WidgetOptions: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource { "Folio Walk" }
+    static var description: IntentDescription { "Choose how articles appear in this widget." }
+
+    @Parameter(title: "Show Images", default: true)
+    var showImages: Bool
+
+    @Parameter(title: "Use live articles on Lock Screen instead of English picks", default: false)
+    var liveLockScreen: Bool
+}
 
 // MARK: - Timeline
 
@@ -8,97 +25,166 @@ struct ArticleEntry: TimelineEntry {
     let article: Article
     let image: UIImage?
 
-    static let sample = ArticleEntry(
-        date: .now,
-        article: Article(
-            pageId: 819,
-            title: "Bicycle",
-            description: "Pedal-driven two-wheel vehicle",
-            extract: "A bicycle is a pedal-driven, human-powered, single-track vehicle with two wheels attached to a frame, one behind the other.",
-            url: URL(string: "https://en.wikipedia.org/wiki/Bicycle")!,
-            imageURL: nil
-        ),
-        image: nil
-    )
+    static let sample = ArticleEntry(date: .now, article: WidgetPicks.articles[0], image: nil)
 }
 
 /// The widget feeds itself: when WidgetKit asks for a timeline, the provider
-/// fetches a fresh batch of articles and schedules them at the configured
-/// interval. The app is only needed to change settings — the widget keeps
-/// refreshing on its own, one timeline at a time, within iOS's reload budget.
-struct Provider: TimelineProvider {
+/// fetches a batch of candidates, keeps up to four and schedules them at the
+/// configured interval. What it schedules is persisted in the widget
+/// snapshot (SharedStore), so taps, gallery snapshots and offline retries
+/// never depend on the app's evictable cache.
+struct Provider: AppIntentTimelineProvider {
+    private func usesPicks(_ configuration: WidgetOptions, _ context: Context) -> Bool {
+        !configuration.liveLockScreen && (context.family == .accessoryInline || context.family == .accessoryRectangular)
+    }
+
     func placeholder(in context: Context) -> ArticleEntry { .sample }
 
-    func getSnapshot(in context: Context, completion: @escaping (ArticleEntry) -> Void) {
-        if context.isPreview {
-            completion(.sample)
-            return
-        }
-        Task {
-            completion(await currentEntry() ?? .sample)
-        }
+    /// Local state only — no network — so snapshots are instant and stable.
+    func snapshot(for configuration: WidgetOptions, in context: Context) async -> ArticleEntry {
+        if context.isPreview || usesPicks(configuration, context) { return .sample }
+        let language = SharedStore.loadSettings().language
+        guard let article = (SharedStore.loadWidgetSnapshot() + [SharedStore.loadLatest()].compactMap { $0 }).first(where: { $0.edition == language })
+        else { return .sample }
+        let image = wantsImages(configuration, context) ? storedImage(article) : nil
+        return ArticleEntry(date: .now, article: article, image: image)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<ArticleEntry>) -> Void) {
-        Task {
-            let settings = SharedStore.loadSettings()
-            let interval = TimeInterval(max(settings.refreshMinutes, 15) * 60)
-            let now = Date()
-
-            var articles = (try? await WikipediaClient.fetchArticles(settings: settings, limit: 4)) ?? []
-            if articles.isEmpty, let latest = SharedStore.loadLatest() {
-                articles = [latest]
+    func timeline(for configuration: WidgetOptions, in context: Context) async -> Timeline<ArticleEntry> {
+        let settings = SharedStore.loadSettings()
+        let interval = WidgetPlan.interval(refreshMinutes: settings.refreshMinutes)
+        let now = Date()
+        if usesPicks(configuration, context) {
+            let picks = WidgetPicks.articles
+            let start = Int(now.timeIntervalSince1970 / interval) % picks.count
+            let plan = WidgetPlan.schedule(count: picks.count, from: now, interval: interval)
+            let entries = plan.dates.enumerated().map { index, date in
+                ArticleEntry(date: date, article: picks[(start + index) % picks.count], image: nil)
             }
-
-            // Never hand back an empty timeline — the widget must always draw.
-            // On total failure retry soon: .atEnd would churn the reload
-            // budget, but the full refresh interval could leave the
-            // placeholder up for hours after one bad fetch.
-            guard !articles.isEmpty else {
-                completion(Timeline(entries: [.sample], policy: .after(now.addingTimeInterval(900))))
-                return
-            }
-
-            let batch = Array(articles.prefix(4))
-            for article in batch { SharedStore.cacheArticle(article) } // so a tap resolves later
-
-            // Image fetches run concurrently — serial 10s timeouts on top of
-            // the API call can exceed the timeline callback budget.
-            let images = await withTaskGroup(of: (Int, UIImage?).self) { group in
-                for (index, article) in batch.enumerated() {
-                    group.addTask { (index, await self.fetchImage(article)) }
-                }
-                var result: [Int: UIImage] = [:]
-                for await (index, image) in group { result[index] = image }
-                return result
-            }
-
-            let entries = batch.enumerated().map { index, article in
-                ArticleEntry(
-                    date: now.addingTimeInterval(interval * Double(index)),
-                    article: article,
-                    image: images[index]
-                )
-            }
-
-            // .atEnd: WidgetKit calls back once the last entry is shown.
-            completion(Timeline(entries: entries, policy: .atEnd))
+            return Timeline(entries: entries, policy: .after(plan.reload))
         }
+        let withImages = wantsImages(configuration, context)
+        let snapshot = SharedStore.loadWidgetSnapshot().filter { $0.edition == settings.language }
+
+        let candidates = (try? await WikipediaClient.fetchArticles(
+            settings: settings, limit: WidgetPlan.candidateCount)) ?? []
+        let batch = WidgetPlan.select(
+            candidates, excluding: Set(snapshot.map(\.key)), preferImages: withImages)
+
+        guard !batch.isEmpty else {
+            return fallbackTimeline(snapshot: snapshot, now: now, interval: interval, withImages: withImages)
+        }
+
+        SharedStore.widgetFailures = 0
+        SharedStore.recordWidgetBatch(batch)
+
+        let images = withImages ? await loadImages(batch) : [:]
+        let plan = WidgetPlan.schedule(count: batch.count, from: now, interval: interval)
+        let entries = zip(plan.dates, batch).map { date, article in
+            ArticleEntry(date: date, article: article, image: images[article.key])
+        }
+        return Timeline(entries: entries, policy: .after(plan.reload))
     }
 
-    private func currentEntry() async -> ArticleEntry? {
-        if let latest = SharedStore.loadLatest() {
-            return ArticleEntry(date: .now, article: latest, image: await fetchImage(latest))
+    /// Offline or nothing usable: keep showing what the widget already had
+    /// (the snapshot leads with the article on screen) and retry with
+    /// backoff — soon at first, never later than the refresh interval.
+    private func fallbackTimeline(snapshot: [Article], now: Date, interval: TimeInterval, withImages: Bool) -> Timeline<ArticleEntry> {
+        let failures = SharedStore.widgetFailures + 1
+        SharedStore.widgetFailures = failures
+        let retry = now.addingTimeInterval(WidgetPlan.retryDelay(failures: failures, interval: interval))
+
+        var articles = Array(snapshot.prefix(WidgetPlan.entryCount))
+        if articles.isEmpty, let latest = SharedStore.loadLatest(), latest.edition == SharedStore.loadSettings().language { articles = [latest] }
+        guard !articles.isEmpty else {
+            return Timeline(entries: [.sample], policy: .after(retry))
         }
-        return nil
+        let plan = WidgetPlan.schedule(count: articles.count, from: now, interval: interval)
+        let entries = zip(plan.dates, articles).map { date, article in
+            ArticleEntry(date: date, article: article, image: withImages ? storedImage(article) : nil)
+        }
+        return Timeline(entries: entries, policy: .after(retry))
     }
 
-    private func fetchImage(_ article: Article) async -> UIImage? {
+    /// Only the medium widget draws a plate; small and Lock Screen
+    /// widgets skip the download entirely.
+    private func wantsImages(_ configuration: WidgetOptions, _ context: Context) -> Bool {
+        configuration.showImages && context.family == .systemMedium
+    }
+
+    private func storedImage(_ article: Article) -> UIImage? {
+        SharedStore.widgetImageData(for: article).flatMap(UIImage.init(data:))
+    }
+
+    /// Concurrent — serial timeouts on top of the API call could exceed the
+    /// timeline callback budget.
+    private func loadImages(_ batch: [Article]) async -> [String: UIImage] {
+        let data = await withTaskGroup(of: (String, Data?).self) { group in
+            for article in batch {
+                group.addTask { (article.key, await WidgetImageLoader.data(for: article)) }
+            }
+            var result: [String: Data] = [:]
+            for await (key, data) in group {
+                if let data { result[key] = data }
+            }
+            return result
+        }
+        return data.compactMapValues(UIImage.init(data:))
+    }
+}
+
+// MARK: - Images
+
+/// Fetches plates at a smaller thumbnail width, downsamples them to the
+/// medium widget's frame and stores them with the snapshot. Widget
+/// extensions have a tight memory limit; full-size decodes risk a blank
+/// widget.
+enum WidgetImageLoader {
+    /// The medium plate is 96×120 pt; 3× covers every device.
+    private static let target = (width: 288.0, height: 360.0)
+
+    static func data(for article: Article) async -> Data? {
+        if let stored = SharedStore.widgetImageData(for: article) { return stored }
         guard let url = article.imageURL else { return nil }
+        let smaller = WidgetPlan.thumbnailURL(url)
+        var raw = await download(smaller)
+        if raw == nil, smaller != url { raw = await download(url) }
+        guard let raw, let data = downsample(raw) else { return nil }
+        SharedStore.saveWidgetImageData(data, for: article)
+        return data
+    }
+
+    private static func download(_ url: URL) async -> Data? {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 10
-        guard let (data, _) = try? await URLSession.shared.data(for: request) else { return nil }
-        return UIImage(data: data)
+        request.timeoutInterval = 8
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200
+        else { return nil }
+        return data
+    }
+
+    private static func downsample(_ data: Data) -> Data? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let width = (properties?[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue ?? 0
+        let height = (properties?[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue ?? 0
+        let maxPixel = WidgetPlan.fillPixelSize(
+            sourceWidth: width, sourceHeight: height,
+            targetWidth: target.width, targetHeight: target.height)
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+        ] as [CFString: Any] as CFDictionary
+        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+        let image = UIImage(cgImage: cgImage)
+        // Rendered SVGs are transparent PNGs; JPEG would paint them on black.
+        switch cgImage.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast: return image.jpegData(compressionQuality: 0.82)
+        default: return image.pngData()
+        }
     }
 }
 
@@ -121,6 +207,55 @@ struct WikipediaWidgetView: View {
     private var isSmall: Bool { family == .systemSmall }
 
     var body: some View {
+        content.widgetURL(ArticleRoute(article: entry.article).url)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch family {
+        case .accessoryInline:
+            Label(entry.article.title, systemImage: "text.book.closed")
+                .containerBackground(Color.clear, for: .widget)
+        case .accessoryRectangular:
+            rectangular
+                .containerBackground(Color.clear, for: .widget)
+        default:
+            home
+                .containerBackground(palette.paper, for: .widget)
+        }
+    }
+
+    // MARK: Lock Screen
+
+    /// Header, title, and a one-line description when the title leaves room.
+    private var rectangular: some View {
+        ViewThatFits(in: .vertical) {
+            rectangularStack(showDetail: true)
+            rectangularStack(showDetail: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func rectangularStack(showDetail: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Label("WIKIPEDIA", systemImage: "text.book.closed")
+                .font(.caption2.weight(.semibold))
+                .widgetAccentable()
+            Text(entry.article.title)
+                .font(.headline)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            if showDetail, !entry.article.description.isEmpty {
+                Text(entry.article.description)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    // MARK: Home Screen
+
+    private var home: some View {
         HStack(alignment: .top, spacing: isSmall ? 0 : 14) {
             VStack(alignment: .leading, spacing: isSmall ? 6 : 8) {
                 HStack {
@@ -161,23 +296,21 @@ struct WikipediaWidgetView: View {
             }
         }
         .padding(14)
-        .widgetURL(URL(string: "wikipedia-newtab://article/\(entry.article.pageId)"))
-        .containerBackground(palette.paper, for: .widget)
     }
 }
 
 // MARK: - Widget
 
 struct WikipediaWidget: Widget {
-    let kind = "WikipediaWidget"
+    let kind = "WikipediaWidget" // unchanged, so installed widgets carry over
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+        AppIntentConfiguration(kind: kind, intent: WidgetOptions.self, provider: Provider()) { entry in
             WikipediaWidgetView(entry: entry)
         }
-        .configurationDisplayName("Random Wikipedia")
-        .description("A random Wikipedia article on your Home Screen.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .configurationDisplayName("Folio Walk")
+        .description("Explore Wikipedia on your Home Screen. Lock Screen widgets start with eight offline English picks. Edit to use live articles.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
         .contentMarginsDisabled()
     }
 }

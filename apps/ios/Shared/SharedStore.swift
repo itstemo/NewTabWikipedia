@@ -41,14 +41,16 @@ enum SharedStore {
 
     // MARK: Article cache
 
-    /// Articles keyed by pageId so a widget tap can resolve its entry even
-    /// hours later. Capped — the cache is a lookup table, not a history.
-    /// `articleCacheOrder` tracks recency; dictionary order is arbitrary and
-    /// could evict the article a live widget is showing.
+    /// Articles keyed by edition + pageId ("en:819"; older builds wrote bare
+    /// "819") so a tap can resolve its article later. Capped — the cache is a
+    /// lookup table, not a history. `articleCacheOrder` tracks recency;
+    /// dictionary order is arbitrary. The widget keeps its own snapshot
+    /// (below), so eviction here never strands a live widget.
     static func cacheArticle(_ article: Article) {
         var cache = articleCache()
         var order = defaults.stringArray(forKey: "articleCacheOrder") ?? []
-        let key = String(article.pageId)
+        let key = article.key
+        cache.removeValue(forKey: String(article.pageId)) // superseded legacy key
         cache[key] = article
         order.removeAll { $0 == key }
         order.append(key)
@@ -67,8 +69,23 @@ enum SharedStore {
         }
     }
 
+    /// Any edition — prefer `cachedArticle(edition:pageId:)` or `resolveArticle`.
     static func cachedArticle(pageId: Int) -> Article? {
-        articleCache()[String(pageId)]
+        let cache = articleCache()
+        return cache[String(pageId)] ?? cache.values.first { $0.pageId == pageId }
+    }
+
+    static func cachedArticle(edition: String, pageId: Int) -> Article? {
+        ArticleRoute(edition: edition, pageId: pageId)
+            .match(in: Array(articleCache().values), preferredEdition: edition)
+    }
+
+    /// Resolves a deep link from everything stored locally: the widget
+    /// snapshot first (it's what widgets display), then the app cache, then
+    /// the latest article. Nil means the caller should fetch.
+    static func resolveArticle(_ route: ArticleRoute, preferredEdition: String) -> Article? {
+        let pool = loadWidgetSnapshot() + Array(articleCache().values) + [loadLatest()].compactMap { $0 }
+        return route.match(in: pool + WidgetPicks.articles, preferredEdition: preferredEdition)
     }
 
     private static func articleCache() -> [String: Article] {
@@ -88,6 +105,66 @@ enum SharedStore {
         if let data = try? JSONEncoder().encode(article) {
             defaults.set(data, forKey: "latestArticle")
         }
+    }
+
+    // MARK: Widget snapshot
+
+    /// The widget's own record of what it scheduled — independent of the
+    /// app's evictable cache — used for taps, gallery snapshots and offline
+    /// fallback. Most relevant first (see `WidgetPlan.mergeSnapshot`).
+    static func loadWidgetSnapshot() -> [Article] {
+        guard let data = defaults.data(forKey: "widgetSnapshot"),
+              let articles = try? JSONDecoder().decode([Article].self, from: data)
+        else { return [] }
+        return articles
+    }
+
+    /// Records a freshly scheduled batch and prunes plate images for
+    /// articles that fell out of the snapshot.
+    static func recordWidgetBatch(_ batch: [Article]) {
+        let snapshot = WidgetPlan.mergeSnapshot(batch, into: loadWidgetSnapshot())
+        guard let data = try? JSONEncoder().encode(snapshot) else { return }
+        defaults.set(data, forKey: "widgetSnapshot")
+
+        guard let directory = widgetImageDirectory,
+              let files = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
+        else { return }
+        let keep = Set(snapshot.map { imageFileName($0.key) })
+        for name in files where !keep.contains(name) {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+    }
+
+    /// Downsampled plate image stored alongside the snapshot.
+    static func widgetImageData(for article: Article) -> Data? {
+        guard let file = widgetImageDirectory?.appendingPathComponent(imageFileName(article.key))
+        else { return nil }
+        return try? Data(contentsOf: file)
+    }
+
+    static func saveWidgetImageData(_ data: Data, for article: Article) {
+        guard let file = widgetImageDirectory?.appendingPathComponent(imageFileName(article.key))
+        else { return }
+        try? data.write(to: file, options: .atomic)
+    }
+
+    /// Consecutive failed widget fetches, for retry backoff.
+    static var widgetFailures: Int {
+        get { defaults.integer(forKey: "widgetFailures") }
+        set { defaults.set(newValue, forKey: "widgetFailures") }
+    }
+
+    private static var widgetImageDirectory: URL? {
+        guard let container = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        else { return nil }
+        let directory = container.appendingPathComponent("WidgetImages", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    private static func imageFileName(_ key: String) -> String {
+        key.replacingOccurrences(of: ":", with: "_")
     }
 
     // MARK: Stats

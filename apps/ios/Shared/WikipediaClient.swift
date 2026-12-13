@@ -46,7 +46,7 @@ enum WikipediaClient {
         components(language: language, query: [
             "action": "query", "format": "json", "formatversion": "2", "origin": "*",
             "generator": "random", "grnnamespace": "0", "grnlimit": "\(limit)",
-            "prop": "extracts|pageimages|description|info",
+            "prop": "extracts|pageimages|description|info|pageprops", "ppprop": "disambiguation",
             "exintro": "1", "explaintext": "1", "exsentences": "5", "exlimit": "max",
             "piprop": "thumbnail|original", "pithumbsize": "900", "inprop": "url",
         ])
@@ -64,7 +64,7 @@ enum WikipediaClient {
         components(language: language, query: [
             "action": "query", "format": "json", "formatversion": "2", "origin": "*",
             "pageids": pageIds.map(String.init).joined(separator: "|"),
-            "prop": "extracts|pageimages|description|info",
+            "prop": "extracts|pageimages|description|info|pageprops", "ppprop": "disambiguation",
             "exintro": "1", "explaintext": "1", "exsentences": "5", "exlimit": "max",
             "piprop": "thumbnail|original", "pithumbsize": "900", "inprop": "url",
         ])
@@ -79,6 +79,7 @@ enum WikipediaClient {
     private static func fetch(_ url: URL) async throws -> WikiQueryResponse {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
+        request.setValue("FolioWalk/1.0 (https://github.com/itstemo/NewTabWikipedia)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             throw URLError(.badServerResponse)
@@ -87,7 +88,7 @@ enum WikipediaClient {
     }
 
     static func keep(_ page: WikiQueryResponse.Page) -> Bool {
-        guard let title = page.title, let extract = page.extract,
+        guard page.pageprops?.disambiguation == nil, let title = page.title, let extract = page.extract,
               extract.trimmingCharacters(in: .whitespaces).count >= minExtract,
               page.fullurl != nil else { return false }
         if matches(rejectTitle, in: title) { return false }
@@ -116,8 +117,10 @@ enum WikipediaClient {
         return cut.trimmingCharacters(in: .whitespaces) + "…"
     }
 
-    static func toArticle(_ page: WikiQueryResponse.Page, entryLength: String = "standard") -> Article? {
-        guard keep(page),
+    /// `filtered: false` skips the feed filters — for resolving a specific
+    /// page the user already chose (a deep link), not for discovery.
+    static func toArticle(_ page: WikiQueryResponse.Page, entryLength: String = "standard", filtered: Bool = true) -> Article? {
+        guard !filtered || keep(page),
               let pageId = page.pageid,
               let title = page.title?.trimmingCharacters(in: .whitespaces),
               let urlString = page.fullurl, let url = URL(string: urlString)
@@ -128,7 +131,9 @@ enum WikipediaClient {
             description: page.description?.trimmingCharacters(in: .whitespaces) ?? "",
             extract: trim(page.extract ?? "", to: entryLengths[entryLength] ?? 640),
             url: url,
-            imageURL: imageSource(page).flatMap(URL.init(string:))
+            imageURL: imageSource(page).flatMap(URL.init(string:)).flatMap {
+                MediaCredit.filePage(for: $0) == nil ? nil : $0
+            }
         )
     }
 
@@ -139,6 +144,14 @@ enum WikipediaClient {
         guard let original = page.original, (original.width ?? .max) <= 1600
         else { return nil }
         return original.source
+    }
+
+    /// One known page — recovers deep links whose article is no longer cached.
+    static func fetchArticle(pageId: Int, language: String, entryLength: String = "standard") async throws -> Article? {
+        guard ArticleRoute.isValidEdition(language) else { return nil }
+        let pages = try await fetch(pageLookupURL(pageIds: [pageId], language: language)).query?.pages ?? []
+        return pages.first { $0.pageid == pageId }
+            .flatMap { toArticle($0, entryLength: entryLength, filtered: false) }
     }
 
     /// One batch of usable articles honoring the user's settings. Curated

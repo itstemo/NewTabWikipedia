@@ -246,6 +246,15 @@ body {
   border: 1px solid var(--rule);
 }
 
+.plate-btn[hidden] + figcaption { display: none; }
+
+.plate figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font: 11px/1.5 var(--mono);
+}
+.plate figcaption a { color: inherit; }
+
 .plate img.fade-in {
   animation: fade 160ms ease-out;
 }

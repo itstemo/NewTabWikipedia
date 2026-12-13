@@ -290,7 +290,9 @@ function render(entry, { stale = false } = {}) {
   const img = el("plate-img");
   const button = el("plate-btn");
   current = entry;
-  if (entry.thumbnail) {
+  const credit = commonsFilePage(entry.thumbnail);
+  if (credit) {
+    el("plate-credit").href = credit;
     img.classList.remove("fade-in");
     img.src = plateSrc(entry);
     img.alt = entry.description || entry.title;
@@ -417,7 +419,7 @@ async function fetchEntries() {
 /* Fills the browser's HTTP cache so the plate is already decoded by the time
  * this entry reaches the front of the queue. */
 function preload(entry) {
-  if (entry.thumbnail) new Image().src = plateSrc(entry);
+  if (commonsFilePage(entry.thumbnail)) new Image().src = plateSrc(entry);
 }
 
 let toppingUp = false;

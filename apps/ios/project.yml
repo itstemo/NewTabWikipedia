@@ -24,7 +24,9 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Wikipedia New Tab
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Curiosaria
         CFBundleURLTypes:
           - CFBundleURLName: com.temo.wikipedia.newtab
             CFBundleURLSchemes: [wikipedia-newtab]
@@ -68,7 +70,9 @@ targets:
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: Random Wikipedia
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Curiosaria
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         UIAppFonts:

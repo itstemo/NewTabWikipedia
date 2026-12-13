@@ -18,6 +18,18 @@ struct SettingsView: View {
                     sections
                     widget
                     progress
+                    VStack(alignment: .leading, spacing: 10) {
+                        heading("CURIOSARIA")
+                        Text("An Atlas of Tangents")
+                            .font(.serifItalic(18))
+                            .foregroundStyle(palette.ink)
+                        Text("Shortened excerpts from Wikipedia™ contributors. Open an entry for its source and history. Independent of the Wikimedia Foundation.")
+                        Link("CC BY-SA 4.0", destination: URL(string: "https://creativecommons.org/licenses/by-sa/4.0/")!)
+                        Link("Privacy and support", destination: URL(string: "https://github.com/itstemo/NewTabWikipedia/blob/master/docs/privacy.md")!)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(palette.muted)
+                    .tint(palette.accent)
                 }
                 .padding(24)
             }
@@ -118,7 +130,19 @@ struct SettingsView: View {
 
     private var widget: some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("WIDGET REFRESH")
+            heading("HOME SCREEN WIDGET")
+            DisclosureGroup("How to add a widget") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("1. Touch and hold an empty spot on the Home Screen.")
+                    Text("2. Tap Edit, then Add Widget. On older versions of iOS, tap the plus button.")
+                    Text("3. Search for Curiosaria. Swipe to choose a size, then tap Add Widget.")
+                    Text("Tap the widget to read the entry it shows.")
+                }
+                .padding(.top, 8)
+                .font(.body)
+                .foregroundStyle(palette.ink)
+            }
+            .tint(palette.accent)
             Picker("Refresh every", selection: Binding(
                 get: { store.settings.refreshMinutes },
                 set: { v in store.update { $0.refreshMinutes = v } }

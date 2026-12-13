@@ -79,7 +79,7 @@ enum WikipediaClient {
     private static func fetch(_ url: URL) async throws -> WikiQueryResponse {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
-        request.setValue("FolioWalk/1.0 (https://github.com/itstemo/NewTabWikipedia)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Curiosaria/1.0 (https://github.com/itstemo/NewTabWikipedia)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             throw URLError(.badServerResponse)

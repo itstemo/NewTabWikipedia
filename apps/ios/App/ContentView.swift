@@ -11,7 +11,21 @@ struct ContentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                topBar
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("CURIOSARIA")
+                            .font(.mono(11, weight: .medium))
+                            .tracking(2)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("An Atlas of Tangents")
+                            .font(.serifItalic(14))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(palette.muted)
+                    topBar
+                }
+                .padding(.top, 12)
+                .padding(.bottom, 40)
                 if let article = store.article {
                     ArticleBody(article: article, palette: palette)
                 } else if store.isLoading {
@@ -66,8 +80,6 @@ struct ContentView: View {
             .disabled(store.isFetching)
             .accessibilityLabel(store.isFetching ? "Finding another article" : "Find another article")
         }
-        .padding(.top, 12)
-        .padding(.bottom, 40)
     }
 
     private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {

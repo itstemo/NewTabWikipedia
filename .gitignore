@@ -5,3 +5,5 @@ node_modules/
 apps/ios/WikipediaNewTab.xcodeproj/
 xcuserdata/
 apps/ios/build/
+
+/dist/

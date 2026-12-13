@@ -1,4 +1,6 @@
-# Wikipedia New Tab
+# Curiosaria
+
+*An Atlas of Tangents*
 
 A small monorepo for two ways to discover a random Wikipedia article:
 
@@ -6,6 +8,8 @@ A small monorepo for two ways to discover a random Wikipedia article:
 - A native iOS app (SwiftUI) with a Home Screen widget.
 
 Both follow the Barbechero design system — see `docs/design-system.md`.
+
+[Privacy and support](docs/privacy.md) · [Launch tracker](docs/launch-checklist.md)
 
 ## Repository layout
 

@@ -71,3 +71,15 @@ test('builds a sections request for an article by pageid', () => {
   assert.equal(url.searchParams.get('prop'), 'sections');
   assert.equal(url.searchParams.get('origin'), '*');
 });
+
+test('credits accept Wikimedia thumbnail CDN derivatives only on the exact HTTPS origin', () => {
+  const credit = require('./credits.js');
+  const path = '/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/330px-Axolotl_ganz.jpg?utm_source=en.wikipedia.org';
+  assert.equal(credit('https://thumb.wikimedia.org' + path),
+    'https://commons.wikimedia.org/wiki/File:Axolotl_ganz.jpg');
+  for (const origin of ['http://thumb.wikimedia.org', 'https://thumb.wikimedia.org.example.com', 'https://thumb.wikimedia.org:8443']) {
+    assert.equal(credit(origin + path), null);
+  }
+  assert.equal(credit('https://thumb.wikimedia.org/wikipedia/commons/0/00/Axolotl_ganz.jpg'), null);
+  assert.equal(credit('https://thumb.wikimedia.org' + path.replace('/commons/', '/en/')), null);
+});

@@ -44,11 +44,6 @@ struct ContentView: View {
 
     private var topBar: some View {
         HStack(spacing: 2) {
-            Text("WIKIPEDIA")
-                .font(.mono(11, weight: .medium))
-                .tracking(2)
-                .foregroundStyle(palette.muted)
-                .accessibilityAddTraits(.isHeader)
             Spacer()
             iconButton("books.vertical", label: "Library") { showLibrary = true }
             iconButton("gearshape", label: "Settings") { showSettings = true }

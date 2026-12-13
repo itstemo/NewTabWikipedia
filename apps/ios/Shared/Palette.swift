@@ -9,10 +9,14 @@ struct Palette {
     let ink: Color
     let accent: Color
 
+    /// Running text: the ink softened so long passages don't glare.
+    /// Headlines keep full ink.
+    var text: Color { ink.opacity(0.86) }
+    /// Descriptions and glosses (the manual's ink-75).
+    var secondary: Color { ink.opacity(0.75) }
     var muted: Color { ink.opacity(0.55) }
     var faint: Color { ink.opacity(0.45) }
     var rule: Color { ink.opacity(0.25) }
-    var ruleStrong: Color { ink }
 
     static let light = Palette(
         paper: Color(red: 0xF7 / 255, green: 0xF5 / 255, blue: 0xEE / 255),

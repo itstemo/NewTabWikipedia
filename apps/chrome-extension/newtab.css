@@ -86,10 +86,11 @@
   --paper-deep: #EFEAE0;
   --paper-edge: #E6DFD0;
   --ink: #211D17;
+  --text: rgb(33 29 23 / 0.86);      /* running text: softened so it doesn't glare */
+  --secondary: rgb(33 29 23 / 0.75); /* the gloss — the manual's ink-75 */
   --muted: rgb(33 29 23 / 0.55);
   --faint: rgb(33 29 23 / 0.45);
   --rule: rgb(33 29 23 / 0.25);
-  --rule-strong: var(--ink);
   --accent: #9D5035;
 
   --serif: "Spectral", "Iowan Old Style", "Charter", Georgia, serif;
@@ -109,10 +110,11 @@
   --paper-deep: #262019;
   --paper-edge: #2E2820;
   --ink: #F4F0E6;
+  --text: rgb(244 240 230 / 0.86);
+  --secondary: rgb(244 240 230 / 0.75);
   --muted: rgb(244 240 230 / 0.55);
   --faint: rgb(244 240 230 / 0.45);
   --rule: rgb(244 240 230 / 0.22);
-  --rule-strong: rgb(244 240 230 / 0.8);
   --accent: #CB7A5D;
 }
 
@@ -122,10 +124,11 @@
     --paper-deep: #262019;
     --paper-edge: #2E2820;
     --ink: #F4F0E6;
+    --text: rgb(244 240 230 / 0.86);
+    --secondary: rgb(244 240 230 / 0.75);
     --muted: rgb(244 240 230 / 0.55);
     --faint: rgb(244 240 230 / 0.45);
     --rule: rgb(244 240 230 / 0.22);
-    --rule-strong: rgb(244 240 230 / 0.8);
     --accent: #CB7A5D;
   }
 }
@@ -172,15 +175,16 @@ body {
 .text { min-width: 0; }
 
 /* The description is the entry's descriptor — the manual reserves italic
-   for exactly this role. */
+   for exactly this role. It follows the headword, as a gloss does. */
 .gloss {
-  margin: 0 0 10px;
+  margin: 10px 0 0;
   font-family: var(--serif);
   font-style: italic;
-  font-size: 15px;
-  line-height: 1.2;
-  color: var(--muted);
-  min-height: 18px; /* reserved: entries without a description keep the gap */
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: 0.006em;
+  color: var(--secondary);
+  min-height: 21px; /* reserved: entries without a description keep the gap */
 }
 
 /* Screen headlines take 600 — the manual's screen-only weight. */
@@ -189,21 +193,24 @@ body {
   font-size: 38px;
   line-height: 1.1;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 
-/* The rule under the headword is the page's major rule — full ink. */
+/* A hairline like every other rule on the page: the headword and its gloss
+   already mark the top of the entry. */
 .rule {
   margin: 22px 0 20px;
   border: 0;
-  border-top: 1px solid var(--rule-strong);
+  border-top: 1px solid var(--rule);
 }
 
 .body {
   margin: 0;
   font-size: 17.5px;
-  line-height: 1.62;
+  line-height: 1.65;
+  letter-spacing: 0.006em;
+  color: var(--text);
   hyphens: auto;
 }
 

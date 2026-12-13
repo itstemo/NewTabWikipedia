@@ -1,4 +1,4 @@
-# Wikipedia New Tab Chrome extension
+# Curiosaria Chrome extension
 
 This directory contains the dependency-free Chrome MV3 extension. It replaces
 the new-tab page with one random Wikipedia entry at a time.

@@ -16,5 +16,5 @@ done
 zip -Xq "$work/extension.zip" manifest.json newtab.html newtab.css *.js \
   fonts/*.woff2 fonts/*-OFL.txt icons/*.png -x '*.test.js'
 unzip -tq "$work/extension.zip"
-mv "$work/extension.zip" "$out/serendip-$version.zip"
-echo "$out/serendip-$version.zip"
+mv "$work/extension.zip" "$out/curiosaria-$version.zip"
+echo "$out/curiosaria-$version.zip"

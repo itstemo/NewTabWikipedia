@@ -309,13 +309,6 @@ struct ArticleReaderSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(palette.paper, for: .navigationBar)
                 .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        Text("WIKIPEDIA")
-                            .font(.mono(11, weight: .medium))
-                            .tracking(2)
-                            .foregroundStyle(palette.muted)
-                            .accessibilityHidden(true)
-                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Done") { dismiss() }
                             .font(.mono(13))

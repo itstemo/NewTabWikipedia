@@ -1,4 +1,6 @@
-# Serendip
+# Curiosaria
+
+*An Atlas of Tangents*
 
 A small monorepo for two ways to discover a random Wikipedia article:
 

@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Serendip",
+  "name": "Curiosaria — Wikipedia™ New Tab",
+  "short_name": "Curiosaria",
   "version": "2.0.0",
-  "description": "Discover Wikipedia articles: every new tab is one page from the encyclopedia.",
+  "description": "An Atlas of Tangents. Discover a random Wikipedia article with every new tab. Independent of the Wikimedia Foundation.",
   "author": "Oliver, Jose, Temo",
   "minimum_chrome_version": "108",
   "icons": {

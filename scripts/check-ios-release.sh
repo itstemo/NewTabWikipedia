@@ -7,9 +7,10 @@ trap 'rm -rf "$work"' EXIT
 xcodegen generate
 xcodebuild -quiet -scheme WikipediaNewTab -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$work/build" \
-  -archivePath "$work/Serendip.xcarchive" CODE_SIGNING_ALLOWED=NO archive
-app="$work/Serendip.xcarchive/Products/Applications/WikipediaNewTab.app"
+  -archivePath "$work/Curiosaria.xcarchive" CODE_SIGNING_ALLOWED=NO archive
+app="$work/Curiosaria.xcarchive/Products/Applications/WikipediaNewTab.app"
 for bundle in "$app" "$app/PlugIns/WikipediaWidget.appex"; do
+  [[ "$(plutil -extract CFBundleDisplayName raw "$bundle/Info.plist")" == Curiosaria ]]
   plutil -lint "$bundle/PrivacyInfo.xcprivacy"
   plutil -convert xml1 -o "$work/manifest.plist" "$bundle/PrivacyInfo.xcprivacy"
   for reason in 1C8F.1 CA92.1; do

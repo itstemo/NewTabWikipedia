@@ -1,4 +1,4 @@
-/* Wikipedia New Tab
+/* Curiosaria
  *
  * The page's one job: paint a legible encyclopedia entry the instant the tab
  * opens. Everything here is arranged around that.

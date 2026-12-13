@@ -1,6 +1,6 @@
-# Serendip release checklist
+# Curiosaria release checklist
 
-Serendip is the chosen name, pending availability checks. Keep "Wikipedia" out of store titles and icons; use it only in descriptions and the subtitle. Suggested App Store subtitle — Discover Wikipedia articles. Check availability and review branding before commissioning store artwork. Keep the existing URL scheme and identifiers unless provisioning requires a migration.
+Use **Curiosaria** for the iOS app and widget and **An Atlas of Tangents** for the App Store subtitle. Chrome uses **Curiosaria — Wikipedia™ New Tab**. The [Wikimedia app guidelines](https://foundation.wikimedia.org/wiki/Legal:Wikimedia_Developer_App_Guidelines) allow descriptive use of the content source. Keep Curiosaria first, use the trademark symbol on first mention and avoid any suggestion of endorsement. Keep the existing URL scheme, bundle IDs and widget kind.
 
 ## Local checks
 

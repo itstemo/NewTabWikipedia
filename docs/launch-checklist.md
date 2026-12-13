@@ -1,12 +1,12 @@
-# Serendip launch tracker
+# Curiosaria launch tracker
 
 A checked box records work verified on the linked draft branch. Public release still requires merging and testing the combined build. See [store and device checks](release.md) for the full procedure.
 
-Merge #14 before #17. The other drafts target master directly. The combined checkout used for testing is local.
+PRs #14–16 have merged. The remaining drafts target master directly. The combined checkout used for testing is local.
 
 ## 1. Release setup · [PR #13](https://github.com/itstemo/NewTabWikipedia/pull/13)
 
-- [x] Use a provisional independent name and preserve installed identifiers.
+- [x] Use Curiosaria and the subtitle An Atlas of Tangents and preserve installed identifiers.
 - [x] Include privacy manifests and font licenses in both native bundles.
 - [x] Inspect an unsigned device archive for matching versions and resources.
 - [x] Build a Chrome ZIP, run helper tests and validate ZIP integrity.

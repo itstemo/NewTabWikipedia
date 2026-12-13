@@ -1,4 +1,4 @@
-# Wikipedia New Tab for iOS
+# Curiosaria for iOS
 
 Native SwiftUI app + WidgetKit extension. No third-party dependencies.
 

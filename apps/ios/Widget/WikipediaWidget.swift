@@ -8,7 +8,7 @@ import WidgetKit
 /// Per-widget options. Random articles can carry images people may not want
 /// on a shared or visible screen, so any widget can go text-only.
 struct WidgetOptions: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource { "Folio Walk" }
+    static var title: LocalizedStringResource { "Curiosaria" }
     static var description: IntentDescription { "Choose how articles appear in this widget." }
 
     @Parameter(title: "Show Images", default: true)
@@ -237,7 +237,7 @@ struct WikipediaWidgetView: View {
 
     private func rectangularStack(showDetail: Bool) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Label("WIKIPEDIA", systemImage: "text.book.closed")
+            Label("CURIOSARIA", systemImage: "text.book.closed")
                 .font(.caption2.weight(.semibold))
                 .widgetAccentable()
             Text(entry.article.title)
@@ -259,7 +259,7 @@ struct WikipediaWidgetView: View {
         HStack(alignment: .top, spacing: isSmall ? 0 : 14) {
             VStack(alignment: .leading, spacing: isSmall ? 6 : 8) {
                 HStack {
-                    Text("WIKIPEDIA")
+                    Text("CURIOSARIA")
                         .font(.mono(10, weight: .medium))
                         .tracking(1.6)
                         .foregroundStyle(palette.muted)
@@ -308,8 +308,8 @@ struct WikipediaWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: WidgetOptions.self, provider: Provider()) { entry in
             WikipediaWidgetView(entry: entry)
         }
-        .configurationDisplayName("Folio Walk")
-        .description("Explore Wikipedia on your Home Screen. Lock Screen widgets start with eight offline English picks. Edit to use live articles.")
+        .configurationDisplayName("Curiosaria")
+        .description("An Atlas of Tangents. Explore Wikipedia™ on your Home Screen. Lock Screen widgets start with eight offline English picks. Edit to use live articles.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
         .contentMarginsDisabled()
     }

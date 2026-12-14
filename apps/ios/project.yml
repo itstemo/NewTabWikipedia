@@ -31,6 +31,7 @@ targets:
           - CFBundleURLName: com.temo.wikipedia.newtab
             CFBundleURLSchemes: [wikipedia-newtab]
         LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
         UIAppFonts:
           - Spectral-Light.ttf
           - Spectral-Regular.ttf

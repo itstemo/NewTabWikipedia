@@ -180,18 +180,21 @@ private struct PlateView: View {
         VStack(spacing: 0) {
             if let url = article.imageURL, failedURL != url {
                 Button(action: open) {
-                    Group {
-                        if let image {
-                            Image(uiImage: image)
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } else {
-                            palette.paperDeep
+                    // The box sets the size and the photo fills it from an
+                    // overlay. A filled image laid out directly would report
+                    // its own width (a panorama is far wider than the phone),
+                    // widening the whole column past the screen's margins.
+                    palette.paperDeep
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 220)
+                        .overlay {
+                            if let image {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                            }
                         }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 220)
-                    .clipped()
+                        .clipped()
                     .overlay(Rectangle().stroke(palette.rule, lineWidth: 1))
                 }
                 .buttonStyle(.plain)

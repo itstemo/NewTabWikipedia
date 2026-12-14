@@ -213,9 +213,6 @@ struct WikipediaWidgetView: View {
     }
     private var isSmall: Bool { family == .systemSmall }
     private var titleSize: CGFloat { isSmall ? 19 : 21 }
-    private var subtitle: String {
-        entry.article.description.isEmpty ? entry.article.extract : entry.article.description
-    }
 
     var body: some View {
         content.widgetURL(ArticleRoute(article: entry.article).url)
@@ -296,8 +293,8 @@ struct WikipediaWidgetView: View {
                 Spacer(minLength: 0)
 
                 // The short description on both sizes, as in the app; the
-                // extract only stands in when an article has none.
-                Text(subtitle)
+                // extract's first sentence stands in when there is none.
+                Text(entry.article.summary)
                     .font(Font.serifItalic(isSmall ? 12.5 : 13))
                     .foregroundStyle(palette.secondary)
                     .lineLimit(isSmall ? 2 : 3)

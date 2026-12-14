@@ -142,6 +142,23 @@ if let page = try? JSONDecoder().decode(WikiQueryResponse.Page.self, from: Data(
     check(false, "page JSON decodes")
 }
 
+// MARK: Summary fallback
+
+func summary(_ extract: String, description: String = "") -> String {
+    Article(pageId: 1, title: "", description: description, extract: extract,
+            url: URL(string: "https://en.wikipedia.org/wiki/X")!, imageURL: nil).summary
+}
+check(summary("Body. More.", description: "Short line") == "Short line", "description wins")
+check(summary("El Seijin no Hi (成人の日, Seijin no Hi?) es el día en que los japoneses celebran su mayoría de edad. Traducido literalmente.")
+      == "El Seijin no Hi es el día en que los japoneses celebran su mayoría de edad.", "lead parenthetical dropped, first sentence kept")
+check(summary("Qaa (o Qa'a) fue el último faraón de la dinastía I de Egipto, c. 2895-2890 a. C. Según Manetón reinó 26 años.")
+      == "Qaa fue el último faraón de la dinastía I de Egipto, c. 2895-2890 a. C. Según Manetón reinó 26 años.", "abbreviations do not end the sentence early")
+check(summary("Paris (French pronunciation: [paʁi]), is the capital of France. It is big.")
+      == "Paris, is the capital of France.", "comma after the parenthetical stays tight")
+check(summary("A very small cat sat down. Then (later) it left.") == "A very small cat sat down.", "parenthetical after a sentence end is not touched")
+check(summary("No sentence end here") == "No sentence end here", "text without a stop returns whole")
+check(summary("") == "", "empty extract")
+
 if failures == 0 {
     print("All widget tests passed.")
 } else {

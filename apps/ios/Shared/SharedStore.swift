@@ -167,6 +167,26 @@ enum SharedStore {
         key.replacingOccurrences(of: ":", with: "_")
     }
 
+    // MARK: Section members
+
+    /// Member page ids per edition and category (see `TopicSampler`), shared
+    /// so the app and the widget refetch a category at most every few hours.
+    static func loadTopicMembers() -> [String: TopicSampler.MemberList] {
+        guard let data = defaults.data(forKey: "topicMembers"),
+              let cache = try? JSONDecoder().decode([String: TopicSampler.MemberList].self, from: data)
+        else { return [:] }
+        return cache
+    }
+
+    /// Merges freshly fetched lists over what is stored now (the other
+    /// process may have written since this one read) and prunes.
+    static func saveTopicMembers(_ fetched: [String: TopicSampler.MemberList], now: Date = .now) {
+        let merged = TopicSampler.prune(TopicSampler.merge(fetched, into: loadTopicMembers()), now: now)
+        if let data = try? JSONEncoder().encode(merged) {
+            defaults.set(data, forKey: "topicMembers")
+        }
+    }
+
     // MARK: Stats
 
     struct Stats: Codable {

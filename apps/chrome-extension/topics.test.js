@@ -30,6 +30,13 @@ test('builds a category-members API request for article pages', () => {
   assert.equal(url.searchParams.get('cmtitle'), 'Category:Physics');
   assert.equal(url.searchParams.get('cmnamespace'), '0');
   assert.equal(url.searchParams.get('cmtype'), 'page');
+  assert.equal(url.searchParams.get('cmprop'), 'ids');
+  assert.equal(url.searchParams.has('cmcontinue'), false);
+});
+
+test('category-members requests carry continuation when given', () => {
+  const url = new URL(categoryMembersURL('Category:History', 500, 'en', 'page|ABC|123'));
+  assert.equal(url.searchParams.get('cmcontinue'), 'page|ABC|123');
 });
 
 test('builds a category search API request', () => {

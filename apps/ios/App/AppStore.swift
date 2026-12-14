@@ -134,7 +134,9 @@ final class AppStore: ObservableObject {
         refill?.task.cancel()
         let settings = self.settings
         let task = Task { [weak self] in
-            let fetched = (try? await WikipediaClient.fetchArticles(settings: settings)) ?? []
+            // 20 is the extract cap per request; the leftovers bank in the queue.
+            let fetched = (try? await WikipediaClient.fetchArticles(
+                settings: settings, limit: TopicSampler.lookupLimit)) ?? []
             guard !Task.isCancelled, let self else { return }
             if self.refill?.edition == edition { self.refill = nil }
             guard !fetched.isEmpty else { return }
@@ -156,10 +158,10 @@ final class AppStore: ObservableObject {
         article = next
         canGoBack = discovery.canGoBack
         saveDiscovery()
-        // One shared write per shown article (not per candidate): the widget
-        // falls back to `latest`, and its tap must resolve from the cache.
+        // One small shared write per shown article. The widget pins `latest`
+        // into its own snapshot whenever it displays it, so taps resolve
+        // without rewriting the shared article cache on every ↻.
         SharedStore.saveLatest(next)
-        SharedStore.cacheArticle(next)
         SharedStore.bumpStat(\.articles)
         stats = SharedStore.loadStats()
         recordVisit(next)

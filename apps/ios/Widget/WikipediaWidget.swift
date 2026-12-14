@@ -44,8 +44,12 @@ struct Provider: AppIntentTimelineProvider {
     func snapshot(for configuration: WidgetOptions, in context: Context) async -> ArticleEntry {
         if context.isPreview || usesPicks(configuration, context) { return .sample }
         let language = SharedStore.loadSettings().language
-        guard let article = (SharedStore.loadWidgetSnapshot() + [SharedStore.loadLatest()].compactMap { $0 }).first(where: { $0.edition == language })
+        let snapshot = SharedStore.loadWidgetSnapshot()
+        guard let article = (snapshot + [SharedStore.loadLatest()].compactMap { $0 }).first(where: { $0.edition == language })
         else { return .sample }
+        // Displaying the app's latest article: pin it so a tap resolves even
+        // after the app moves on.
+        if !snapshot.contains(where: { $0.key == article.key }) { SharedStore.recordWidgetBatch([article]) }
         let image = wantsImages(configuration, context) ? storedImage(article) : nil
         return ArticleEntry(date: .now, article: article, image: image)
     }
@@ -95,7 +99,10 @@ struct Provider: AppIntentTimelineProvider {
         let retry = now.addingTimeInterval(WidgetPlan.retryDelay(failures: failures, interval: interval))
 
         var articles = Array(snapshot.prefix(WidgetPlan.entryCount))
-        if articles.isEmpty, let latest = SharedStore.loadLatest(), latest.edition == SharedStore.loadSettings().language { articles = [latest] }
+        if articles.isEmpty, let latest = SharedStore.loadLatest(), latest.edition == SharedStore.loadSettings().language {
+            articles = [latest]
+            SharedStore.recordWidgetBatch(articles) // pinned for taps; see snapshot(for:in:)
+        }
         guard !articles.isEmpty else {
             return Timeline(entries: [.sample], policy: .after(retry))
         }

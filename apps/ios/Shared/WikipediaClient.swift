@@ -52,12 +52,16 @@ enum WikipediaClient {
         ])
     }
 
-    static func categoryMembersURL(category: String, language: String, limit: Int = 500) -> URL {
-        components(language: language, query: [
+    /// Direct article members of one category, ids only. Pass the previous
+    /// response's `continue.cmcontinue` to read the next page.
+    static func categoryMembersURL(category: String, language: String, limit: Int = 500, continuation: String? = nil) -> URL {
+        var query = [
             "action": "query", "format": "json", "formatversion": "2", "origin": "*",
             "list": "categorymembers", "cmtitle": category,
-            "cmnamespace": "0", "cmtype": "page", "cmlimit": "\(limit)",
-        ])
+            "cmnamespace": "0", "cmtype": "page", "cmprop": "ids", "cmlimit": "\(limit)",
+        ]
+        if let continuation { query["cmcontinue"] = continuation }
+        return components(language: language, query: query)
     }
 
     static func pageLookupURL(pageIds: [Int], language: String) -> URL {
@@ -156,6 +160,9 @@ enum WikipediaClient {
 
     /// One batch of usable articles honoring the user's settings. Curated
     /// sections are English categories, so other languages draw pure random.
+    /// With sections, `limit` ids (at most 20, the extract cap) are sampled
+    /// fairly across the chosen topics from cached member lists; a topic whose
+    /// request fails sits out instead of failing the batch.
     static func fetchArticles(settings: SharedStore.Settings, limit: Int = 12) async throws -> [Article] {
         let language = settings.language
         let categories = language == "en"
@@ -166,20 +173,57 @@ enum WikipediaClient {
         if categories.isEmpty {
             pages = try await fetch(randomURL(language: language, limit: limit)).query?.pages ?? []
         } else {
-            let members = try await withThrowingTaskGroup(of: WikiQueryResponse.self) { group in
-                for category in categories {
-                    group.addTask { try await fetch(categoryMembersURL(category: category, language: language)) }
-                }
-                var all: [WikiQueryResponse.Member] = []
-                for try await response in group {
-                    all += response.query?.categorymembers ?? []
-                }
-                return all
-            }
-            let ids = Array(Set(members.compactMap(\.pageid)).shuffled().prefix(48))
+            let lists = await topicMembers(categories: categories, language: language)
+            guard lists.contains(where: { $0 != nil }) else { throw URLError(.cannotLoadFromNetwork) }
+            let ids = TopicSampler.sample(lists, count: min(limit, TopicSampler.lookupLimit))
             guard !ids.isEmpty else { return [] }
-            pages = try await fetch(pageLookupURL(pageIds: ids, language: language)).query?.pages ?? []
+            let found = try await fetch(pageLookupURL(pageIds: ids, language: language)).query?.pages ?? []
+            pages = TopicSampler.ordered(found, by: ids, id: \.pageid)
         }
         return pages.compactMap { toArticle($0, entryLength: settings.entryLength) }
+    }
+
+    /// Member ids per category, in order: cached while fresh, otherwise
+    /// fetched (following continuation); a failed fetch falls back to a
+    /// stale list, else nil. The cache is shared with the widget.
+    static func topicMembers(categories: [String], language: String, now: Date = .now) async -> [[Int]?] {
+        let cache = SharedStore.loadTopicMembers()
+        let results = await withTaskGroup(of: (Int, TopicSampler.MemberList?, Bool).self) { group in
+            for (index, category) in categories.enumerated() {
+                let cached = cache[TopicSampler.cacheKey(language: language, category: category)]
+                group.addTask {
+                    if TopicSampler.isFresh(cached, now: now) { return (index, cached, false) }
+                    if let ids = try? await loadMembers(category: category, language: language) {
+                        return (index, .init(ids: ids, fetchedAt: now), true)
+                    }
+                    return (index, TopicSampler.isUsable(cached, now: now) ? cached : nil, false)
+                }
+            }
+            var lists = [TopicSampler.MemberList?](repeating: nil, count: categories.count)
+            var fetched: [String: TopicSampler.MemberList] = [:]
+            for await (index, list, isNew) in group {
+                lists[index] = list
+                if isNew, let list {
+                    fetched[TopicSampler.cacheKey(language: language, category: categories[index])] = list
+                }
+            }
+            return (lists, fetched)
+        }
+        if !results.1.isEmpty { SharedStore.saveTopicMembers(results.1, now: now) }
+        return results.0.map { $0?.ids }
+    }
+
+    private static func loadMembers(category: String, language: String) async throws -> [Int] {
+        var ids: [Int] = []
+        var continuation: String?
+        for _ in 0..<TopicSampler.maxPages {
+            let response = try await fetch(categoryMembersURL(
+                category: category, language: language, continuation: continuation))
+            ids += response.query?.categorymembers?.compactMap(\.pageid).filter { $0 > 0 } ?? []
+            continuation = response.continue?.cmcontinue
+            if continuation == nil { break }
+        }
+        var seen = Set<Int>()
+        return ids.filter { seen.insert($0).inserted }
     }
 }

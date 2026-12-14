@@ -19,7 +19,9 @@
     literature: { label: 'Literature', category: 'Category:Literature' },
   });
 
-  function categoryMembersURL(category, limit = 500, language) {
+  /* Direct article members of one category, ids only. Pass the previous
+   * response's `continue.cmcontinue` to read the next page. */
+  function categoryMembersURL(category, limit = 500, language, cmcontinue) {
     const url = new URL(apiBase(language));
     const params = {
       action: 'query',
@@ -30,8 +32,10 @@
       cmtitle: category,
       cmnamespace: '0',
       cmtype: 'page',
+      cmprop: 'ids',
       cmlimit: String(limit),
     };
+    if (cmcontinue) params.cmcontinue = String(cmcontinue);
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
     return url.toString();
   }

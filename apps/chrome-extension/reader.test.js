@@ -185,3 +185,64 @@ test('section links stay on the article and only Wikipedia URLs yield a language
   assert.equal(R.languageOf('http://en.wikipedia.org/wiki/Moon'), null);
   assert.equal(R.languageOf('not a url'), null);
 });
+
+/* ---------------------------------------------------- topic sampling -- */
+
+const members = (ids, cont) => ({
+  query: { categorymembers: ids.map((pageid) => ({ pageid })) },
+  ...(cont ? { continue: { cmcontinue: cont } } : {}),
+});
+
+test('loadMembers follows continuation up to the page cap and dedupes', async () => {
+  const pages = { undefined: members([1, 2], 'b'), b: members([2, 3], 'c'), c: members([4], 'd'), d: members([5]) };
+  const asked = [];
+  const ids = await R.loadMembers(async (cont) => { asked.push(cont); return pages[cont]; }, 3);
+  assert.deepEqual(ids, [1, 2, 3, 4]);
+  assert.deepEqual(asked, [undefined, 'b', 'c']);
+});
+
+test('topicMembers serves a fresh cache, refetches when expired, falls back to stale on failure', async () => {
+  const cache = { k: { ids: [7], at: 1000 } };
+  let calls = 0;
+  const ok = async () => { calls++; return members([8, 9]); };
+  assert.deepEqual(await R.topicMembers({ cache, key: 'k', now: 1000 + 10, fetchPage: ok, ttl: 100 }), [7]);
+  assert.equal(calls, 0);
+  assert.deepEqual(await R.topicMembers({ cache, key: 'k', now: 1000 + 200, fetchPage: ok, ttl: 100 }), [8, 9]);
+  assert.deepEqual(cache.k, { ids: [8, 9], at: 1200 });
+
+  const fail = async () => { throw new Error('offline'); };
+  assert.deepEqual(await R.topicMembers({ cache, key: 'k', now: 1500, fetchPage: fail, ttl: 100, stale: 1000 }), [8, 9]);
+  await assert.rejects(R.topicMembers({ cache, key: 'k', now: 5000, fetchPage: fail, ttl: 100, stale: 1000 }));
+  await assert.rejects(R.topicMembers({ cache: {}, key: 'k', now: 0, fetchPage: fail }));
+});
+
+test('pruneMembers drops expired lists and keeps the newest few', () => {
+  const cache = { a: { ids: [1], at: 100 }, b: { ids: [2], at: 900 }, c: { ids: [3], at: 950 }, bad: { at: 990 } };
+  assert.deepEqual(Object.keys(R.pruneMembers(cache, 1000, { stale: 500, limit: 1 })), ['c']);
+  assert.deepEqual(Object.keys(R.pruneMembers(cache, 1000, { stale: 500 })).sort(), ['b', 'c']);
+});
+
+test('sampleAcrossTopics gives a small topic the same share as a huge one', () => {
+  const huge = Array.from({ length: 5000 }, (_, i) => i + 1);
+  const small = [100001, 100002, 100003, 100004, 100005];
+  let seed = 1;
+  const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const ids = R.sampleAcrossTopics([huge, small], 10, random);
+  assert.equal(ids.length, 10);
+  assert.equal(ids.filter((id) => id > 100000).length, 5);
+  assert.equal(new Set(ids).size, 10);
+  // Interleaved, not clustered.
+  assert.ok(ids.slice(0, 4).some((id) => id > 100000));
+});
+
+test('sampleAcrossTopics skips failed or empty topics and dedupes overlap', () => {
+  assert.deepEqual(R.sampleAcrossTopics([null, [], [1, 2]], 5).sort(), [1, 2]);
+  assert.deepEqual(R.sampleAcrossTopics([[1, 2], [2, 1]], 5).sort(), [1, 2]);
+  assert.deepEqual(R.sampleAcrossTopics([null], 5), []);
+  assert.equal(R.sampleAcrossTopics([[1, 2, 3], [4, 5, 6]], 4).length, 4);
+});
+
+test('orderBy restores the sampled order and drops pages not asked for', () => {
+  const pages = [{ pageid: 1 }, { pageid: 2 }, { pageid: 3 }, { pageid: 9 }];
+  assert.deepEqual(R.orderBy(pages, [3, 1, 2]).map((p) => p.pageid), [3, 1, 2]);
+});

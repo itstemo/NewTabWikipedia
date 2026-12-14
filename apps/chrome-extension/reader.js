@@ -116,6 +116,88 @@
     return queue.slice(0, limit).filter((entry) => entry?.thumbnail && !done.has(idOf(entry)));
   }
 
+  /* --------------------------------------------------------- topics -- */
+
+  const MEMBER_TTL = 6 * 60 * 60 * 1000; // member lists change slowly
+  const MEMBER_STALE = 7 * 24 * 60 * 60 * 1000; // still usable offline
+  const MEMBER_PAGES = 4; // 500 ids a page; enough to sample, bounded for huge categories
+  const MEMBER_KEYS = 24;
+
+  /* Every page id in one category, following `continue` up to `maxPages`
+   * pages. `fetchPage(cmcontinue)` resolves to one API response. */
+  async function loadMembers(fetchPage, maxPages = MEMBER_PAGES) {
+    const ids = [];
+    let cont;
+    for (let page = 0; page < maxPages; page++) {
+      const data = await fetchPage(cont);
+      for (const member of data?.query?.categorymembers || []) {
+        if (Number.isInteger(member?.pageid) && member.pageid > 0) ids.push(member.pageid);
+      }
+      cont = data?.continue?.cmcontinue;
+      if (!cont) break;
+    }
+    return [...new Set(ids)];
+  }
+
+  /* Member ids for one topic, from `cache` while fresh, otherwise fetched
+   * and written back into `cache` (mutated). If the fetch fails, a stale
+   * list still serves; with nothing cached the error propagates. */
+  async function topicMembers({ cache, key, now, fetchPage, ttl = MEMBER_TTL, stale = MEMBER_STALE, maxPages = MEMBER_PAGES }) {
+    const hit = cache[key];
+    const age = hit && Array.isArray(hit.ids) ? now - hit.at : Infinity;
+    if (age >= 0 && age < ttl) return hit.ids;
+    try {
+      const ids = await loadMembers(fetchPage, maxPages);
+      cache[key] = { ids, at: now };
+      return ids;
+    } catch (error) {
+      if (age >= 0 && age < stale) return hit.ids;
+      throw error;
+    }
+  }
+
+  /* Drops expired lists and keeps only the most recently fetched few. */
+  function pruneMembers(cache, now, { stale = MEMBER_STALE, limit = MEMBER_KEYS } = {}) {
+    const kept = Object.entries(cache || {})
+      .filter(([, value]) => Array.isArray(value?.ids) && now - value.at < stale && now >= value.at)
+      .sort(([, a], [, b]) => b.at - a.at)
+      .slice(0, limit);
+    return Object.fromEntries(kept);
+  }
+
+  /* Up to `count` ids drawn fairly across topics: one at random from each
+   * topic in turn, so a category with thousands of pages gets the same share
+   * as one with forty. A missing (failed) or empty list just sits out and
+   * the others fill its share. Duplicates across topics count once. */
+  function sampleAcrossTopics(lists, count, random = Math.random) {
+    const pools = (lists || []).filter((list) => Array.isArray(list) && list.length).map((list) => [...list]);
+    const picked = [];
+    const seen = new Set();
+    while (picked.length < count && pools.some((pool) => pool.length)) {
+      for (const pool of pools) {
+        if (picked.length >= count) break;
+        while (pool.length) {
+          const index = Math.floor(random() * pool.length);
+          const [id] = pool.splice(index, 1);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          picked.push(id);
+          break;
+        }
+      }
+    }
+    return picked;
+  }
+
+  /* Lookup responses come back in page-id order; restore the sampled
+   * (topic-interleaved) order so no single topic clusters at the front. */
+  function orderBy(pages, ids) {
+    const rank = new Map(ids.map((id, index) => [id, index]));
+    return [...(pages || [])]
+      .filter((page) => rank.has(page?.pageid))
+      .sort((a, b) => rank.get(a.pageid) - rank.get(b.pageid));
+  }
+
   /* -------------------------------------------------------- history -- */
 
   const contains = (list, entry) => list.some((item) => idOf(item) === idOf(entry));
@@ -179,7 +261,8 @@
   const api = {
     MIN_EXTRACT, isDisambiguation, keepPage, toEntry, idOf, contentKey, mergeQueue, refill,
     withLock, preloadTargets, contains, forget, remember, toggle, plainText, pickSections,
-    languageOf, sectionLink,
+    languageOf, sectionLink, MEMBER_TTL, loadMembers, topicMembers, pruneMembers,
+    sampleAcrossTopics, orderBy,
   };
   global.WikipediaReader = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

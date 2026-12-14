@@ -1,0 +1,72 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "An Atlas of Tangents. Explore Wikipedia™ on your Home Screen. Lock Screen widgets start with eight offline English picks. Edit to use live articles.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un atlas de tangentes. Explora Wikipedia™ en tu pantalla de inicio. Los widgets de la pantalla bloqueada empiezan con ocho selecciones en inglés, sin conexión. Edítalo para usar artículos en vivo."
+          }
+        }
+      }
+    },
+    "CURIOSARIA": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CURIOSARIA"
+          }
+        }
+      }
+    },
+    "Choose how articles appear in this widget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige cómo se muestran los artículos en este widget."
+          }
+        }
+      }
+    },
+    "Curiosaria": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curiosaria"
+          }
+        }
+      }
+    },
+    "Show Images": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar imágenes"
+          }
+        }
+      }
+    },
+    "Use live articles on Lock Screen instead of English picks": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar artículos en vivo en la pantalla bloqueada en lugar de selecciones en inglés"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

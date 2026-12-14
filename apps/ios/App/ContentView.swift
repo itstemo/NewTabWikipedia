@@ -78,11 +78,11 @@ struct ContentView: View {
                     .frame(minWidth: 44, minHeight: 44)
             }
             .disabled(store.isFetching)
-            .accessibilityLabel(store.isFetching ? "Finding another article" : "Find another article")
+            .accessibilityLabel(store.isFetching ? LocalizedStringKey("Finding another article") : LocalizedStringKey("Find another article"))
         }
     }
 
-    private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private func iconButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 15))

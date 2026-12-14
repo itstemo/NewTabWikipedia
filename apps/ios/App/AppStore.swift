@@ -35,6 +35,7 @@ final class AppStore: ObservableObject {
 
     init() {
         settings = SharedStore.loadSettings()
+        SharedStore.persistFreshSettings(settings)
         stats = SharedStore.loadStats()
         let discovery: DiscoveryState<Article> = LocalFile.load(Self.discoveryFile) ?? DiscoveryState()
         self.discovery = discovery

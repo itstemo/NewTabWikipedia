@@ -46,7 +46,7 @@ struct SettingsView: View {
         }
     }
 
-    private func heading(_ text: String) -> some View {
+    private func heading(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.mono(10, weight: .medium))
             .tracking(1.4)
@@ -71,8 +71,8 @@ struct SettingsView: View {
 
     private var language: some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("LANGUAGE")
-            Picker("Language", selection: Binding(
+            heading("ARTICLE LANGUAGE")
+            Picker("Article language", selection: Binding(
                 get: { store.settings.language },
                 set: { v in store.update { $0.language = v } }
             )) {
@@ -82,7 +82,7 @@ struct SettingsView: View {
             }
             .tint(palette.ink)
             if !isEnglish {
-                Text("Sections are drawn from English Wikipedia categories.")
+                Text("Sections apply only to English articles. Other languages draw from all of Wikipedia.")
                     .font(.mono(11))
                     .foregroundStyle(palette.faint)
             }
@@ -117,7 +117,7 @@ struct SettingsView: View {
                         }
                     }
                 )) {
-                    Text(topic.label)
+                    Text(LocalizedStringKey(topic.label))
                         .font(.mono(14))
                         .foregroundStyle(palette.ink)
                 }
@@ -164,18 +164,22 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             heading("YOUR PROGRESS")
             HStack(spacing: 32) {
-                stat(store.stats.articles, "articles encountered")
-                stat(store.stats.opened, "full entries opened")
+                stat(store.stats.articles, "\(store.stats.articles) articles encountered")
+                stat(store.stats.opened, "\(store.stats.opened) full entries opened")
             }
         }
     }
 
-    private func stat(_ value: Int, _ label: String) -> some View {
+    /// `label` is a plural-aware key ("%lld articles encountered") whose
+    /// catalog variants carry only the noun phrase; the number is set large
+    /// above it.
+    private func stat(_ value: Int, _ label: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(value)")
                 .font(.serif(28))
                 .foregroundStyle(palette.ink)
-            Text(label.uppercased())
+            Text(label)
+                .textCase(.uppercase)
                 .font(.mono(9))
                 .tracking(1)
                 .foregroundStyle(palette.muted)

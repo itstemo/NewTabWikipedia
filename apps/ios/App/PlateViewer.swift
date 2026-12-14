@@ -23,7 +23,7 @@ struct PlateViewer: View {
 
             switch phase {
             case .loaded(let image):
-                ZoomableImage(image: image, label: "Image for \(article.title)")
+                ZoomableImage(image: image, label: String(localized: "Image for \(article.title)"))
                     .ignoresSafeArea()
             case .loading:
                 ProgressView().tint(palette.accent)

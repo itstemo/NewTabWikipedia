@@ -9,6 +9,7 @@ struct ContentView: View {
     private var palette: Palette { Palette.forScheme(scheme) }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
@@ -26,6 +27,7 @@ struct ContentView: View {
                 }
                 .padding(.top, 12)
                 .padding(.bottom, 40)
+                .id(Self.top)
                 if let article = store.article {
                     ArticleBody(article: article, palette: palette)
                 } else if store.isLoading {
@@ -50,11 +52,18 @@ struct ContentView: View {
         .sheet(isPresented: $showLibrary) {
             LibraryView().environmentObject(store)
         }
-        .sheet(item: $store.linkedArticle) { article in
-            ArticleReaderSheet(article: article).environmentObject(store)
+        // A widget tap lands on the home screen itself, at the top, with
+        // nothing covering it.
+        .onChange(of: store.linkOpens) {
+            showSettings = false
+            showLibrary = false
+            proxy.scrollTo(Self.top, anchor: .top)
         }
         .task { await store.bootstrap() }
+        }
     }
+
+    private static let top = "top"
 
     private var topBar: some View {
         HStack(spacing: 2) {

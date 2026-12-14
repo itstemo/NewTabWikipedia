@@ -15,8 +15,6 @@ final class AppStore: ObservableObject {
     @Published var settings: SharedStore.Settings
     private var linkFetch: Task<Void, Never>?
     @Published var stats: SharedStore.Stats
-    /// Set when a widget tap routes an article URL into the app.
-    @Published var linkedArticle: Article?
     @Published private(set) var library: Library<Article>
     @Published private(set) var canGoBack: Bool
 
@@ -183,8 +181,10 @@ final class AppStore: ObservableObject {
         // wikipedia-newtab://article/<edition>/<pageId> (legacy: article/<pageId>)
         guard let route = ArticleRoute(url: url) else { return }
         linkFetch?.cancel()
+        // The linked article becomes the one on the home screen, like a ↻
+        // that lands on it: ← goes back to what was there before.
         if let found = SharedStore.resolveArticle(route, preferredEdition: settings.language) {
-            linkedArticle = found
+            openLinked(found)
             return
         }
         // Cache miss (evicted, or a link from an older widget): fetch the page.
@@ -195,8 +195,19 @@ final class AppStore: ObservableObject {
                 pageId: route.pageId, language: language, entryLength: entryLength), !Task.isCancelled
             else { return }
             SharedStore.cacheArticle(fetched)
-            linkedArticle = fetched
+            openLinked(fetched)
         }
+    }
+
+    /// Bumped on every link that opens, so the home screen can close its
+    /// sheets and return to the top.
+    @Published private(set) var linkOpens = 0
+
+    private func openLinked(_ linked: Article) {
+        isFetching = false
+        isLoading = false
+        if article?.stableKey != linked.stableKey { show(linked) }
+        linkOpens &+= 1
     }
 
     func markOpened() {

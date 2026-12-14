@@ -46,5 +46,10 @@ struct WikiQueryResponse: Decodable {
         let source: String?
         let width: Int?
     }
+    /// Continuation for list=categorymembers (`cmcontinue`).
+    struct Continue: Decodable {
+        let cmcontinue: String?
+    }
     let query: Query?
+    let `continue`: Continue?
 }

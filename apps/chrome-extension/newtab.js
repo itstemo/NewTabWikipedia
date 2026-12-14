@@ -21,6 +21,7 @@ const SAVED_KEY = "wnt.saved";
 const RECENT_KEY = "wnt.recent";
 const RECENT_PAUSED_KEY = "wnt.recent.paused";
 const CONSUMED_KEY = "wnt.consumed"; // ids only; keeps refills from re-queueing what was read
+const MEMBERS_KEY = "wnt.members"; // section member ids, per edition and category, with fetch time
 
 const DEFAULT_SETTINGS = { topics: [], customCategories: [], theme: "system", language: "en", entryLength: "standard" };
 const DEFAULT_STATS = { articles: 0, links: 0 };
@@ -34,6 +35,7 @@ const LANGUAGES = ["en", "es", "de", "fr", "it", "pt", "nl", "pl", "sv", "ja"];
 const QUEUE_TARGET = 8;   // a few days of casual use, offline
 const QUEUE_MIN = 4;      // top up when we drop below this
 const FETCH_COUNT = 12;   // over-fetch: filters reject a good share
+const LOOKUP_COUNT = 20;  // TextExtracts returns at most 20 intro extracts per request
 const MAX_EXTRACT = 640;  // trimmed at a sentence boundary
 const PRELOAD_AHEAD = 2;  // plates warmed ahead of the reader
 const SAVED_LIMIT = 200;
@@ -552,28 +554,28 @@ async function fetchJSON(url) {
   return res.json();
 }
 
-function shuffle(items) {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
+/* Sections draw fairly: each topic's member ids are cached for a few hours
+ * (following continuation for large categories), then ids are sampled one
+ * topic at a time so a huge category cannot crowd out a small one. A topic
+ * whose request fails sits out (or serves its last list) instead of failing
+ * the batch; only when every topic fails does the refill fail. */
 async function fetchCategoryEntries(categories, language) {
-  const memberResponses = await Promise.all(
-    categories.map((category) => fetchJSON(window.WikipediaTopics.categoryMembersURL(category, 500, language))),
-  );
-  const candidates = memberResponses.flatMap((response) => response?.query?.categorymembers || []);
-  const pageIds = shuffle(candidates)
-    .slice(0, Math.min(candidates.length, 48))
-    .map((page) => page.pageid)
-    .filter(Boolean);
-  if (!pageIds.length) return [];
+  const stored = readJSON(MEMBERS_KEY, {});
+  const cache = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  const now = Date.now();
+  const lists = await Promise.all(categories.map((category) => R.topicMembers({
+    cache,
+    key: `${language}|${category}`,
+    now,
+    fetchPage: (cont) => fetchJSON(window.WikipediaTopics.categoryMembersURL(category, 500, language, cont)),
+  }).catch(() => null)));
+  writeJSON(MEMBERS_KEY, R.pruneMembers(cache, now));
+  if (lists.every((list) => list === null)) throw new Error("No section could be loaded");
 
-  const data = await fetchJSON(window.WikipediaTopics.pageLookupURL([...new Set(pageIds)], language));
-  return (data?.query?.pages || []).filter(R.keepPage).map(R.toEntry);
+  const pageIds = R.sampleAcrossTopics(lists, LOOKUP_COUNT);
+  if (!pageIds.length) return [];
+  const data = await fetchJSON(window.WikipediaTopics.pageLookupURL(pageIds, language));
+  return R.orderBy(data?.query?.pages, pageIds).filter(R.keepPage).map(R.toEntry);
 }
 
 /* Settings are passed in, not re-read, so callers can tell whether the

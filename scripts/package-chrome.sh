@@ -14,7 +14,7 @@ for file in *.js; do
 done
 # Include runtime scripts at the root, excluding tests and development docs.
 zip -Xq "$work/extension.zip" manifest.json newtab.html newtab.css *.js \
-  fonts/*.woff2 fonts/*-OFL.txt icons/*.png -x '*.test.js'
+  _locales/*/messages.json fonts/*.woff2 fonts/*-OFL.txt icons/*.png -x '*.test.js'
 unzip -tq "$work/extension.zip"
 mv "$work/extension.zip" "$out/curiosaria-$version.zip"
 echo "$out/curiosaria-$version.zip"

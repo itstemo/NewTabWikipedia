@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS = { topics: [], customCategories: [], theme: "system", la
 const DEFAULT_STATS = { articles: 0, links: 0 };
 const TOPICS = window.WikipediaTopics.TOPICS;
 const R = window.WikipediaReader;
+const { t } = window.WikipediaI18n;
 
 const THEMES = ["system", "light", "dark"];
 const ENTRY_LENGTHS = { brief: 340, standard: 640, long: 1100 };
@@ -119,6 +120,8 @@ function updateStatsUI() {
   const stats = readStats();
   el("article-count").textContent = String(stats.articles);
   el("link-count").textContent = String(stats.links);
+  el("article-label").textContent = t(stats.articles === 1 ? "statArticlesOne" : "statArticlesOther");
+  el("link-label").textContent = t(stats.links === 1 ? "statLinksOne" : "statLinksOther");
 }
 
 function incrementStat(name) {
@@ -153,7 +156,7 @@ function renderCustomCategories() {
     if (category) {
       button.textContent = category.label;
       button.dataset.category = category.title;
-      button.setAttribute("aria-label", `Remove ${category.label}`);
+      button.setAttribute("aria-label", t("removeCategory", category.label));
     }
   });
 }
@@ -308,7 +311,7 @@ function render(entry, { stale = false } = {}) {
   el("headword").href = entry.url;
   el("read").href = entry.url;
   el("extract").textContent = trimExtract(entry.extract);
-  setNotice(stale ? "Showing a saved entry. New ones will load when you're back online." : "");
+  setNotice(stale ? t("staleNotice") : "");
 
   const img = el("plate-img");
   const button = el("plate-btn");
@@ -383,16 +386,16 @@ function toggleSave() {
   const list = readList(SAVED_KEY);
   const wasSaved = R.contains(list, current);
   if (!wasSaved && list.length >= SAVED_LIMIT) {
-    setNotice("Saved is full. Remove an entry before saving another.");
+    setNotice(t("savedFull"));
     return;
   }
   if (!writeJSON(SAVED_KEY, R.toggle(list, current, SAVED_LIMIT))) {
-    setNotice("Storage unavailable. Your changes could not be saved.");
+    setNotice(t("storageUnavailable"));
     return;
   }
   setNotice("");
   updateReaderUI();
-  announce(wasSaved ? `Removed ${current.title} from Saved.` : `Saved ${current.title}.`);
+  announce(wasSaved ? t("announceRemoved", current.title) : t("announceSaved", current.title));
 }
 
 /* ---------------------------------------------------------- library -- */
@@ -409,12 +412,12 @@ function shelfItem(entry, removable, index) {
   });
   const remove = node.querySelector(".shelf-remove");
   remove.hidden = !removable;
-  remove.setAttribute("aria-label", `Remove ${entry.title} from Saved`);
+  remove.setAttribute("aria-label", t("removeFromSaved", entry.title));
   remove.addEventListener("click", () => {
     writeJSON(SAVED_KEY, R.forget(readList(SAVED_KEY), entry));
     renderShelf();
     updateReaderUI();
-    announce(`Removed ${entry.title} from Saved.`);
+    announce(t("announceRemoved", entry.title));
     // Keep focus in the list rather than dropping it to the document.
     const opens = el("shelf-list").querySelectorAll(".shelf-open");
     (opens[index] || opens[index - 1] || el("shelf-close")).focus();
@@ -427,15 +430,15 @@ function renderShelf() {
   const paused = historyPaused();
   const items = readList(saved ? SAVED_KEY : RECENT_KEY);
 
-  el("shelf-title").textContent = saved ? "Saved" : "Recent";
+  el("shelf-title").textContent = t(saved ? "saved" : "recent");
   el("recent-controls").hidden = saved;
-  el("recent-pause").textContent = paused ? "Resume history" : "Pause history";
+  el("recent-pause").textContent = t(paused ? "resumeHistory" : "pauseHistory");
   el("recent-clear").disabled = !items.length;
 
   let note = "";
-  if (saved && !items.length) note = "Nothing saved yet. Use Save on any entry to keep it here.";
-  else if (!saved && paused) note = "History is paused. Entries you read are not being recorded.";
-  else if (!saved && !items.length) note = "Entries you read will be listed here.";
+  if (saved && !items.length) note = t("noteNothingSaved");
+  else if (!saved && paused) note = t("notePaused");
+  else if (!saved && !items.length) note = t("noteNoRecent");
   el("shelf-note").hidden = !note;
   el("shelf-note").textContent = note;
 
@@ -460,7 +463,7 @@ function wireLibrary() {
     const paused = !historyPaused();
     writeJSON(RECENT_PAUSED_KEY, paused);
     renderShelf();
-    announce(paused ? "History paused." : "History resumed.");
+    announce(t(paused ? "historyPausedAnn" : "historyResumedAnn"));
   });
 
   el("recent-clear").addEventListener("click", () => {
@@ -470,7 +473,7 @@ function wireLibrary() {
     updateReaderUI();
     renderShelf();
     el("shelf-close").focus();
-    announce("History cleared.");
+    announce(t("historyClearedAnn"));
   });
 
   el("previous").addEventListener("click", () => {
@@ -526,7 +529,7 @@ async function toggleExplore() {
   const id = R.idOf(entry);
   let sections = sectionCache.get(id);
   if (!sections) {
-    status.textContent = "Finding sections…";
+    status.textContent = t("findingSections");
     try {
       const language = R.languageOf(entry.url);
       if (!language) throw new Error("not a Wikipedia article");
@@ -539,10 +542,10 @@ async function toggleExplore() {
     if (current !== entry || panel.hidden) return; // the reader moved on
   }
 
-  if (!sections) status.textContent = "Sections couldn't be loaded right now.";
-  else status.textContent = sections.length ? "" : "This entry has no sections to explore.";
+  if (!sections) status.textContent = t("sectionsFailed");
+  else status.textContent = sections.length ? "" : t("noSections");
   fillExplore(entry, sections || []);
-  if (sections?.length) announce(`${sections.length} sections to explore.`);
+  if (sections?.length) announce(sections.length === 1 ? t("sectionsCountOne") : t("sectionsCountOther", sections.length));
   else announce(status.textContent);
 }
 
@@ -630,14 +633,15 @@ function advance() {
 }
 
 const STATUS = {
-  loading: { text: "Opening the encyclopedia…", retry: false },
-  offline: { text: "You're offline. An entry will appear as soon as you're back.", retry: true },
-  failed: { text: "Wikipedia couldn't be reached.", retry: true },
+  loading: { key: "statusLoading", retry: false },
+  offline: { key: "statusOffline", retry: true },
+  failed: { key: "statusFailed", retry: true },
 };
 
 /* Only used when there is nothing at all to paint. */
 function setStatus(kind) {
-  const { text, retry } = STATUS[kind];
+  const { key, retry } = STATUS[kind];
+  const text = t(key);
   el("status").hidden = false;
   el("status-text").textContent = text;
   el("status-retry").hidden = !retry;
@@ -678,7 +682,7 @@ async function coldStart() {
   const offline = navigator.onLine === false;
   if (current) {
     // Keep the page as it is and say why it didn't change.
-    setNotice(offline ? "You're offline. New entries will load when you're back." : "A new entry couldn't be loaded.");
+    setNotice(t(offline ? "noticeOffline" : "noticeNewFailed"));
     announce(el("notice-text").textContent);
     return false;
   }
@@ -712,12 +716,12 @@ async function searchCategories(query) {
   const trimmed = query.trim();
   const seq = ++categorySearchSeq; // a slow earlier search must not overwrite a later one
   if (trimmed.length < 2) {
-    status.textContent = trimmed ? "Type at least two letters." : "";
+    status.textContent = trimmed ? t("typeTwoLetters") : "";
     document.querySelectorAll(".category-result").forEach((button) => { button.hidden = true; });
     return;
   }
 
-  status.textContent = "Searching Wikipedia…";
+  status.textContent = t("searching");
   try {
     // Always search English: custom categories are English titles and only
     // apply when language is "en" — a localized namespace (e.g. "Kategorie:")
@@ -736,9 +740,9 @@ async function searchCategories(query) {
         button.dataset.label = result.label;
       }
     });
-    status.textContent = results.length ? "Select a section to add it." : "No matching sections found.";
+    status.textContent = results.length ? t("selectSection") : t("noMatches");
   } catch {
-    if (seq === categorySearchSeq) status.textContent = "Wikipedia could not be searched right now.";
+    if (seq === categorySearchSeq) status.textContent = t("searchFailed");
   }
 }
 
@@ -872,8 +876,21 @@ function trackLinkOpen() {
   incrementStat("links");
 }
 
+/* A brand-new install starts on the browser's language when it has a
+ * Wikipedia edition, else English. Written once, before anything reads the
+ * settings, so the queue, the page and later reads all agree; a saved choice
+ * or an existing install is never touched. */
+function seedSettings() {
+  const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+  const language = R.freshInstallLanguage(
+    localStorage, [QUEUE_KEY, LAST_KEY, STATS_KEY, SAVED_KEY, RECENT_KEY], SETTINGS_KEY, preferred, LANGUAGES);
+  if (language) writeSettings({ ...DEFAULT_SETTINGS, language });
+}
+
 function boot() {
-  el("read").closest("nav").setAttribute("aria-label", "Entry");
+  seedSettings();
+  window.WikipediaI18n.apply();
+  el("read").closest("nav").setAttribute("aria-label", t("entryAria"));
   // Synchronous, before first paint: theme must be set before CSS resolves,
   // and a warm queue paints in this same turn. Nothing awaits before it.
   applyTheme(readSettings().theme);

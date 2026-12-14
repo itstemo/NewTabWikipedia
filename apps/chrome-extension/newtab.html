@@ -3,29 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="color-scheme" content="light dark">
-  <title>New Tab</title>
+  <title data-i18n="newTabTitle">New Tab</title>
   <link rel="stylesheet" href="newtab.css">
 </head>
 <body>
   <div class="masthead">
     <span>Curiosaria</span>
-    <em>An Atlas of Tangents</em>
+    <em data-i18n="tagline">An Atlas of Tangents</em>
   </div>
   <button class="settings-toggle" id="settings-toggle" type="button"
-          aria-expanded="false" aria-controls="settings-panel">
+          aria-expanded="false" aria-controls="settings-panel" data-i18n="settings">
     <span aria-hidden="true">⚙</span> Settings
   </button>
 
-  <nav class="library-nav" aria-label="Library">
-    <button class="library-toggle" id="saved-toggle" type="button" aria-haspopup="dialog" aria-controls="shelf">Saved</button>
-    <button class="library-toggle" id="recent-toggle" type="button" aria-haspopup="dialog" aria-controls="shelf">Recent</button>
+  <nav class="library-nav" aria-label="Library" data-i18n-aria-label="libraryNav">
+    <button class="library-toggle" id="saved-toggle" type="button" aria-haspopup="dialog" aria-controls="shelf" data-i18n="saved">Saved</button>
+    <button class="library-toggle" id="recent-toggle" type="button" aria-haspopup="dialog" aria-controls="shelf" data-i18n="recent">Recent</button>
   </nav>
 
   <!-- Shown only when there is no entry at all to paint: a cold start that is
        slow, offline, or failed. -->
   <section class="status" id="status" hidden>
     <p class="status-text" id="status-text"></p>
-    <button class="action" id="status-retry" type="button" hidden>Try again</button>
+    <button class="action" id="status-retry" type="button" hidden data-i18n="tryAgain">Try again</button>
   </section>
 
   <main class="entry" id="entry" hidden>
@@ -39,19 +39,19 @@
       <p class="body" id="extract"></p>
       <p class="notice" id="notice" hidden>
         <span id="notice-text"></span>
-        <button class="notice-retry" id="notice-retry" type="button">Try again</button>
+        <button class="notice-retry" id="notice-retry" type="button" data-i18n="tryAgain">Try again</button>
       </p>
       <nav class="actions">
-        <a class="action" id="read" href="#">Read on Wikipedia <span aria-hidden="true">&rarr;</span></a>
-        <button class="action" id="another" type="button">Another entry <kbd>R</kbd></button>
+        <a class="action" id="read" href="#" data-i18n="readOnWikipedia">Read on Wikipedia <span aria-hidden="true">&rarr;</span></a>
+        <button class="action" id="another" type="button" data-i18n="anotherEntry">Another entry <kbd>R</kbd></button>
       </nav>
-      <div class="tools" role="group" aria-label="Reader tools">
-        <button class="tool" id="previous" type="button" aria-disabled="true"><span aria-hidden="true">&larr;</span> Previous</button>
-        <button class="tool" id="save" type="button" aria-pressed="false">Save</button>
-        <button class="tool" id="explore-toggle" type="button" aria-expanded="false" aria-controls="explore">Explore</button>
+      <div class="tools" role="group" aria-label="Reader tools" data-i18n-aria-label="readerTools">
+        <button class="tool" id="previous" type="button" aria-disabled="true" data-i18n="previous"><span aria-hidden="true">&larr;</span> Previous</button>
+        <button class="tool" id="save" type="button" aria-pressed="false" data-i18n="save">Save</button>
+        <button class="tool" id="explore-toggle" type="button" aria-expanded="false" aria-controls="explore" data-i18n="explore">Explore</button>
       </div>
       <section class="explore" id="explore" hidden aria-labelledby="explore-heading">
-        <p class="panel-kicker" id="explore-heading">In this entry</p>
+        <p class="panel-kicker" id="explore-heading" data-i18n="inThisEntry">In this entry</p>
         <p class="explore-status" id="explore-status"></p>
         <ul class="explore-list">
           <li hidden><a class="explore-link" href="#"></a></li>
@@ -63,10 +63,10 @@
 
     <figure class="plate">
       <button class="plate-btn" id="plate-btn" type="button" hidden
-              aria-label="View this plate at full size">
+              aria-label="View this plate at full size" data-i18n-aria-label="plateView">
         <img id="plate-img" alt="">
       </button>
-      <figcaption><a id="plate-credit" href="#">Image credits &amp; license ↗</a></figcaption>
+      <figcaption><a id="plate-credit" href="#" data-i18n="imageCredits">Image credits &amp; license ↗</a></figcaption>
     </figure>
   </main>
 
@@ -78,16 +78,16 @@
     <div class="shelf-inner">
       <div class="settings-header">
         <div>
-          <p class="panel-kicker">YOUR LIBRARY</p>
+          <p class="panel-kicker" data-i18n="yourLibrary">YOUR LIBRARY</p>
           <h2 id="shelf-title">Saved</h2>
         </div>
-        <button class="panel-close" id="shelf-close" type="button" aria-label="Close library">&times;</button>
+        <button class="panel-close" id="shelf-close" type="button" aria-label="Close library" data-i18n-aria-label="closeLibrary">&times;</button>
       </div>
       <p class="shelf-note" id="shelf-note" hidden></p>
       <ol class="shelf-list" id="shelf-list"></ol>
       <div class="shelf-controls" id="recent-controls" hidden>
-        <button class="tool" id="recent-pause" type="button">Pause history</button>
-        <button class="tool" id="recent-clear" type="button">Clear history</button>
+        <button class="tool" id="recent-pause" type="button" data-i18n="pauseHistory">Pause history</button>
+        <button class="tool" id="recent-clear" type="button" data-i18n="clearHistory">Clear history</button>
       </div>
     </div>
     <template id="shelf-item">
@@ -100,26 +100,26 @@
 
   <p class="visually-hidden" id="announce" role="status" aria-live="polite"></p>
 
-  <aside class="settings-panel" id="settings-panel" hidden aria-label="New tab settings">
+  <aside class="settings-panel" id="settings-panel" hidden aria-label="New tab settings" data-i18n-aria-label="settingsTitle">
     <form id="settings-form">
       <div class="settings-header">
         <div>
-          <p class="panel-kicker">PERSONALIZE</p>
-          <h2>New tab settings</h2>
+          <p class="panel-kicker" data-i18n="personalize">PERSONALIZE</p>
+          <h2 data-i18n="settingsTitle">New tab settings</h2>
         </div>
-        <button class="panel-close" id="settings-close" type="button" aria-label="Close settings">&times;</button>
+        <button class="panel-close" id="settings-close" type="button" aria-label="Close settings" data-i18n-aria-label="closeSettings">&times;</button>
       </div>
 
       <div class="pref-block">
         <fieldset class="topic-list">
-          <legend>Appearance</legend>
-          <label><input type="radio" name="theme" value="system"> Match device</label>
-          <label><input type="radio" name="theme" value="light"> Light</label>
-          <label><input type="radio" name="theme" value="dark"> Dark</label>
+          <legend data-i18n="appearance">Appearance</legend>
+          <label data-i18n="matchDevice"><input type="radio" name="theme" value="system"> Match device</label>
+          <label data-i18n="light"><input type="radio" name="theme" value="light"> Light</label>
+          <label data-i18n="dark"><input type="radio" name="theme" value="dark"> Dark</label>
         </fieldset>
 
         <div class="pref-row">
-          <label class="pref-label" for="language-select">Language</label>
+          <label class="pref-label" for="language-select" data-i18n="articleLanguage">Article language</label>
           <select id="language-select" class="pref-select" name="language">
             <option value="en">English</option>
             <option value="es">Español</option>
@@ -135,37 +135,37 @@
         </div>
 
         <fieldset class="topic-list">
-          <legend>Entry length</legend>
-          <label><input type="radio" name="length" value="brief"> Brief</label>
-          <label><input type="radio" name="length" value="standard"> Standard</label>
-          <label><input type="radio" name="length" value="long"> Long</label>
+          <legend data-i18n="entryLength">Entry length</legend>
+          <label data-i18n="brief"><input type="radio" name="length" value="brief"> Brief</label>
+          <label data-i18n="standard"><input type="radio" name="length" value="standard"> Standard</label>
+          <label data-i18n="long"><input type="radio" name="length" value="long"> Long</label>
         </fieldset>
       </div>
 
       <fieldset class="topic-list" aria-describedby="sections-lang-hint">
-        <legend>Choose sections</legend>
-        <label class="all-option"><input type="checkbox" name="topic" value="all"> All sections <span>random</span></label>
-        <p class="topic-subhead">CURATED</p>
-        <label><input type="checkbox" name="topic" value="physics"> Physics</label>
-        <label><input type="checkbox" name="topic" value="history"> History</label>
-        <label><input type="checkbox" name="topic" value="mathematics"> Mathematics</label>
-        <label><input type="checkbox" name="topic" value="technology"> Technology</label>
-        <label><input type="checkbox" name="topic" value="geography"> Geography</label>
-        <label><input type="checkbox" name="topic" value="art"> Art</label>
-        <label><input type="checkbox" name="topic" value="music"> Music</label>
-        <label><input type="checkbox" name="topic" value="literature"> Literature</label>
-        <p class="pref-hint" id="sections-lang-hint" hidden>Sections are English Wikipedia categories, so they apply only in English. Other languages draw from all sections.</p>
+        <legend data-i18n="chooseSections">Choose sections</legend>
+        <label class="all-option" data-i18n="allSections"><input type="checkbox" name="topic" value="all"> All sections <span data-i18n="random">random</span></label>
+        <p class="topic-subhead" data-i18n="curated">CURATED</p>
+        <label data-i18n="topic_physics"><input type="checkbox" name="topic" value="physics"> Physics</label>
+        <label data-i18n="topic_history"><input type="checkbox" name="topic" value="history"> History</label>
+        <label data-i18n="topic_mathematics"><input type="checkbox" name="topic" value="mathematics"> Mathematics</label>
+        <label data-i18n="topic_technology"><input type="checkbox" name="topic" value="technology"> Technology</label>
+        <label data-i18n="topic_geography"><input type="checkbox" name="topic" value="geography"> Geography</label>
+        <label data-i18n="topic_art"><input type="checkbox" name="topic" value="art"> Art</label>
+        <label data-i18n="topic_music"><input type="checkbox" name="topic" value="music"> Music</label>
+        <label data-i18n="topic_literature"><input type="checkbox" name="topic" value="literature"> Literature</label>
+        <p class="pref-hint" id="sections-lang-hint" hidden data-i18n="sectionsHint">Sections apply only to English articles. Other languages draw from all of Wikipedia.</p>
       </fieldset>
 
       <section class="more-categories">
-        <button class="more-toggle" id="more-toggle" type="button" aria-expanded="false" aria-controls="more-categories-body">
+        <button class="more-toggle" id="more-toggle" type="button" aria-expanded="false" aria-controls="more-categories-body" data-i18n="moreSections">
           More sections <span aria-hidden="true">+</span>
         </button>
         <div id="more-categories-body" class="more-categories-body" hidden>
-          <label class="category-search-label" for="category-search">Search Wikipedia categories</label>
-          <input id="category-search" class="category-search" type="search" placeholder="e.g. archaeology" autocomplete="off">
+          <label class="category-search-label" for="category-search" data-i18n="searchCategories">Search Wikipedia categories</label>
+          <input id="category-search" class="category-search" type="search" placeholder="e.g. archaeology" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
           <p class="search-status" id="category-search-status" aria-live="polite"></p>
-          <div class="category-results" aria-label="Category search results">
+          <div class="category-results" aria-label="Category search results" data-i18n-aria-label="categoryResults">
             <button class="category-result" data-slot="0" type="button" hidden></button>
             <button class="category-result" data-slot="1" type="button" hidden></button>
             <button class="category-result" data-slot="2" type="button" hidden></button>
@@ -175,8 +175,8 @@
             <button class="category-result" data-slot="6" type="button" hidden></button>
             <button class="category-result" data-slot="7" type="button" hidden></button>
           </div>
-          <p class="selected-label">SELECTED EXTRA SECTIONS</p>
-          <div class="selected-categories" aria-label="Selected extra sections">
+          <p class="selected-label" data-i18n="selectedExtra">SELECTED EXTRA SECTIONS</p>
+          <div class="selected-categories" aria-label="Selected extra sections" data-i18n-aria-label="selectedExtraAria">
             <button class="selected-category" data-slot="0" type="button" hidden></button>
             <button class="selected-category" data-slot="1" type="button" hidden></button>
             <button class="selected-category" data-slot="2" type="button" hidden></button>
@@ -189,25 +189,25 @@
         </div>
       </section>
 
-      <section class="progress" aria-label="About Curiosaria">
+      <section class="progress" aria-label="About Curiosaria" data-i18n-aria-label="aboutAria">
         <p class="panel-kicker">CURIOSARIA</p>
-        <p class="brand-subtitle">An Atlas of Tangents</p>
-        <p class="pref-hint">Shortened excerpts from Wikipedia™ contributors.
+        <p class="brand-subtitle" data-i18n="tagline">An Atlas of Tangents</p>
+        <p class="pref-hint" data-i18n="aboutExcerpts">Shortened excerpts from Wikipedia™ contributors.
           Follow an entry for its source and history.
           <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
-        <p class="pref-hint">Independent of the Wikimedia Foundation.
-          <a href="https://github.com/itstemo/NewTabWikipedia/blob/master/docs/privacy.md">Privacy and support</a></p>
+        <p class="pref-hint" data-i18n="independent">Independent of the Wikimedia Foundation.
+          <a href="https://github.com/itstemo/NewTabWikipedia/blob/master/docs/privacy.md" data-i18n="privacy">Privacy and support</a></p>
       </section>
 
       <section class="progress" aria-labelledby="progress-heading">
-        <p class="panel-kicker" id="progress-heading">YOUR PROGRESS</p>
+        <p class="panel-kicker" id="progress-heading" data-i18n="yourProgress">YOUR PROGRESS</p>
         <dl class="stats">
-          <div><dt id="article-count">0</dt><dd>articles encountered</dd></div>
-          <div><dt id="link-count">0</dt><dd>full entries opened</dd></div>
+          <div><dt id="article-count">0</dt><dd id="article-label" data-i18n="statArticlesOther">articles encountered</dd></div>
+          <div><dt id="link-count">0</dt><dd id="link-label" data-i18n="statLinksOther">full entries opened</dd></div>
         </dl>
       </section>
 
-      <button class="action panel-apply" type="submit">Apply section <span aria-hidden="true">&rarr;</span></button>
+      <button class="action panel-apply" type="submit" data-i18n="applySections">Apply section <span aria-hidden="true">&rarr;</span></button>
     </form>
   </aside>
 
@@ -219,6 +219,7 @@
   <script src="credits.js"></script>
   <script src="topics.js"></script>
   <script src="reader.js"></script>
+  <script src="i18n.js"></script>
   <script src="newtab.js"></script>
 </body>
 </html>

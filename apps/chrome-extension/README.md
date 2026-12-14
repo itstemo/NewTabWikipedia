@@ -30,3 +30,14 @@ Wikipedia entries opened. These counters never leave the browser.
 Use Previous to go back and Save to keep an entry locally. Saved holds up to 200 entries. Recent lets you pause or clear history. Pausing stops new Recent and Previous entries, while the last entry and unread queue remain available offline. Explore retrieves section headings from the current Wikipedia edition on demand.
 
 On a first visit with no connection, choose Try again after reconnecting. With a cached entry the reader can display that entry immediately and refill in the background.
+
+## Languages
+
+The interface is English and Spanish and follows the browser UI language
+(`chrome.i18n`; strings live in `_locales/<lang>/messages.json`, and
+`newtab.html` marks its text with `data-i18n` attributes that `i18n.js`
+applies before first paint). The Language setting is separate: it picks the
+Wikipedia edition articles come from. A fresh install defaults it to the
+browser language when that has an edition, else English; saved settings are
+never changed. Add a language by adding a `_locales` folder with the same
+keys; `npm test` checks the catalogs agree.

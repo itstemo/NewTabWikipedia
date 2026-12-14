@@ -40,6 +40,7 @@ final class AppStore: ObservableObject {
         self.discovery = discovery
         library = LocalFile.load(Self.libraryFile) ?? Library()
         canGoBack = discovery.canGoBack
+        SharedStore.persistFreshSettings(settings)
     }
 
     var theme: String {

@@ -9,8 +9,14 @@ struct LibraryView: View {
     @State private var confirmClear = false
 
     private enum Tab: String, CaseIterable, Identifiable {
-        case saved = "Saved", recent = "Recent"
+        case saved, recent
         var id: String { rawValue }
+        var title: LocalizedStringKey {
+            switch self {
+            case .saved: "Saved"
+            case .recent: "Recent"
+            }
+        }
     }
 
     private var palette: Palette { Palette.forScheme(scheme) }
@@ -19,7 +25,7 @@ struct LibraryView: View {
         NavigationStack {
             List {
                 Picker("Library section", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Tab.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .listRowSeparator(.hidden)
@@ -78,10 +84,11 @@ struct LibraryView: View {
         }
 
         if store.library.history.isEmpty {
-            empty(store.historyPaused ? "History is paused" : "No recent articles",
-                  store.historyPaused
-                      ? "Articles you read aren't being recorded."
-                      : "Articles you read will appear here.")
+            if store.historyPaused {
+                empty("History is paused", "Articles you read aren't being recorded.")
+            } else {
+                empty("No recent articles", "Articles you read will appear here.")
+            }
         } else {
             ForEach(store.library.history) { visit in
                 link(visit.item, detail: visit.date.formatted(.relative(presentation: .named)))
@@ -113,7 +120,7 @@ struct LibraryView: View {
         .listRowBackground(Color.clear)
     }
 
-    private func empty(_ title: String, _ message: String) -> some View {
+    private func empty(_ title: LocalizedStringKey, _ message: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.serif(22, weight: .semibold))

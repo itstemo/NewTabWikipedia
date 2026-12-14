@@ -26,11 +26,35 @@ enum SharedStore {
         var refreshMinutes: Int = 360       // widget cadence
     }
 
+    /// Settings as saved. Only an install that has never stored anything
+    /// gets the phone's language as its article edition; a saved choice,
+    /// unreadable saved data, or a pre-settings install that already has
+    /// content is never second-guessed.
     static func loadSettings() -> Settings {
-        guard let data = defaults.data(forKey: "settings"),
-              let settings = try? JSONDecoder().decode(Settings.self, from: data)
-        else { return Settings() }
+        guard let data = defaults.data(forKey: "settings") else {
+            return hasPriorUse ? Settings() : freshSettings()
+        }
+        return (try? JSONDecoder().decode(Settings.self, from: data)) ?? Settings()
+    }
+
+    static func freshSettings(preferredLanguages: [String] = Locale.preferredLanguages) -> Settings {
+        var settings = Settings()
+        settings.language = ArticleLanguage.defaultCode(preferred: preferredLanguages)
         return settings
+    }
+
+    /// Whether an earlier build already used this container without ever
+    /// saving settings (its edition was the "en" default).
+    private static var hasPriorUse: Bool {
+        ["latestArticle", "articleCache", "stats"]
+            .contains { defaults.object(forKey: $0) != nil }
+    }
+
+    /// Writes the first-run settings so the app and the widget agree on the
+    /// edition from then on, whatever per-app language either one runs in.
+    static func persistFreshSettings(_ settings: Settings) {
+        guard defaults.data(forKey: "settings") == nil, !hasPriorUse else { return }
+        saveSettings(settings)
     }
 
     static func saveSettings(_ settings: Settings) {

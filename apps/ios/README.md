@@ -54,3 +54,14 @@ Barbechero tokens (see `docs/design-system.md`): paper `#F7F5EE`, ink
 `#211D17` carried by alpha, a single terracotta accent `#9D5035`, Spectral
 for text and IBM Plex Mono for labels. `Shared/Palette.swift` holds both
 schemes; dark is a derived relationship since the manual is print-only.
+
+## Languages
+
+The interface is English (base) and Spanish, in String Catalogs:
+`App/Localizable.xcstrings` and `Widget/Localizable.xcstrings`. iOS picks
+the language from the phone or the per-app Language row in Settings. The
+in-app "Article language" picker is separate; a fresh install defaults it to
+the phone's language when that is one of `WikipediaClient.languages`
+(`Shared/ArticleLanguage.swift`). `scripts/test-ios-logic.sh` checks every
+catalog key has a Spanish translation. App Store text for Spanish lives in
+`fastlane/metadata/es-MX`.

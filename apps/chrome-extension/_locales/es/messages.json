@@ -1,0 +1,306 @@
+{
+  "extName": {
+    "message": "Curiosaria — Nueva pestaña de Wikipedia™"
+  },
+  "extDescription": {
+    "message": "Un atlas de tangentes. Descubre un artículo de Wikipedia al azar en cada pestaña nueva. Independiente de la Fundación Wikimedia."
+  },
+  "newTabTitle": {
+    "message": "Nueva pestaña"
+  },
+  "tagline": {
+    "message": "Un atlas de tangentes"
+  },
+  "settings": {
+    "message": "Configuración"
+  },
+  "libraryNav": {
+    "message": "Biblioteca"
+  },
+  "saved": {
+    "message": "Guardados"
+  },
+  "recent": {
+    "message": "Recientes"
+  },
+  "tryAgain": {
+    "message": "Reintentar"
+  },
+  "readOnWikipedia": {
+    "message": "Leer en Wikipedia"
+  },
+  "anotherEntry": {
+    "message": "Otro artículo"
+  },
+  "previous": {
+    "message": "Anterior"
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "explore": {
+    "message": "Explorar"
+  },
+  "readerTools": {
+    "message": "Herramientas de lectura"
+  },
+  "inThisEntry": {
+    "message": "En este artículo"
+  },
+  "plateView": {
+    "message": "Ver esta lámina a tamaño completo"
+  },
+  "imageCredits": {
+    "message": "Créditos y licencia de la imagen ↗"
+  },
+  "yourLibrary": {
+    "message": "TU BIBLIOTECA"
+  },
+  "closeLibrary": {
+    "message": "Cerrar la biblioteca"
+  },
+  "pauseHistory": {
+    "message": "Pausar historial"
+  },
+  "resumeHistory": {
+    "message": "Reanudar historial"
+  },
+  "clearHistory": {
+    "message": "Borrar historial"
+  },
+  "personalize": {
+    "message": "PERSONALIZAR"
+  },
+  "settingsTitle": {
+    "message": "Configuración de la nueva pestaña"
+  },
+  "closeSettings": {
+    "message": "Cerrar la configuración"
+  },
+  "appearance": {
+    "message": "Apariencia"
+  },
+  "matchDevice": {
+    "message": "Igual que el sistema"
+  },
+  "light": {
+    "message": "Claro"
+  },
+  "dark": {
+    "message": "Oscuro"
+  },
+  "articleLanguage": {
+    "message": "Idioma de los artículos"
+  },
+  "entryLength": {
+    "message": "Extensión del texto"
+  },
+  "brief": {
+    "message": "Breve"
+  },
+  "standard": {
+    "message": "Estándar"
+  },
+  "long": {
+    "message": "Larga"
+  },
+  "chooseSections": {
+    "message": "Elegir secciones"
+  },
+  "allSections": {
+    "message": "Todas las secciones"
+  },
+  "random": {
+    "message": "al azar"
+  },
+  "curated": {
+    "message": "SELECCIONADAS"
+  },
+  "topic_physics": {
+    "message": "Física"
+  },
+  "topic_history": {
+    "message": "Historia"
+  },
+  "topic_mathematics": {
+    "message": "Matemáticas"
+  },
+  "topic_technology": {
+    "message": "Tecnología"
+  },
+  "topic_geography": {
+    "message": "Geografía"
+  },
+  "topic_art": {
+    "message": "Arte"
+  },
+  "topic_music": {
+    "message": "Música"
+  },
+  "topic_literature": {
+    "message": "Literatura"
+  },
+  "sectionsHint": {
+    "message": "Las secciones solo se aplican a los artículos en inglés. Los demás idiomas toman artículos de toda Wikipedia."
+  },
+  "moreSections": {
+    "message": "Más secciones"
+  },
+  "searchCategories": {
+    "message": "Buscar categorías de Wikipedia"
+  },
+  "searchPlaceholder": {
+    "message": "p. ej. archaeology (en inglés)"
+  },
+  "categoryResults": {
+    "message": "Resultados de la búsqueda de categorías"
+  },
+  "selectedExtra": {
+    "message": "SECCIONES ADICIONALES ELEGIDAS"
+  },
+  "selectedExtraAria": {
+    "message": "Secciones adicionales elegidas"
+  },
+  "aboutAria": {
+    "message": "Acerca de Curiosaria"
+  },
+  "aboutExcerpts": {
+    "message": "Fragmentos abreviados de textos de colaboradores de Wikipedia™. Sigue un artículo hasta su fuente e historial."
+  },
+  "independent": {
+    "message": "Independiente de la Fundación Wikimedia."
+  },
+  "privacy": {
+    "message": "Privacidad y soporte"
+  },
+  "yourProgress": {
+    "message": "TU PROGRESO"
+  },
+  "statArticlesOne": {
+    "message": "artículo encontrado"
+  },
+  "statArticlesOther": {
+    "message": "artículos encontrados"
+  },
+  "statLinksOne": {
+    "message": "artículo completo abierto"
+  },
+  "statLinksOther": {
+    "message": "artículos completos abiertos"
+  },
+  "applySections": {
+    "message": "Aplicar selección"
+  },
+  "removeCategory": {
+    "message": "Quitar $CATEGORY$",
+    "placeholders": {
+      "category": {
+        "content": "$1"
+      }
+    }
+  },
+  "staleNotice": {
+    "message": "Mostrando un artículo guardado. Los nuevos se cargarán cuando vuelvas a tener conexión."
+  },
+  "savedFull": {
+    "message": "La lista de guardados está llena. Quita un artículo antes de guardar otro."
+  },
+  "storageUnavailable": {
+    "message": "Almacenamiento no disponible. No se pudieron guardar tus cambios."
+  },
+  "announceSaved": {
+    "message": "Se guardó $TITLE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "announceRemoved": {
+    "message": "Se quitó $TITLE$ de Guardados.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "removeFromSaved": {
+    "message": "Quitar $TITLE$ de Guardados",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteNothingSaved": {
+    "message": "Aún no hay nada guardado. Usa Guardar en cualquier artículo para conservarlo aquí."
+  },
+  "notePaused": {
+    "message": "El historial está en pausa. Los artículos que leas no se están registrando."
+  },
+  "noteNoRecent": {
+    "message": "Los artículos que leas aparecerán aquí."
+  },
+  "historyPausedAnn": {
+    "message": "Historial en pausa."
+  },
+  "historyResumedAnn": {
+    "message": "Historial reanudado."
+  },
+  "historyClearedAnn": {
+    "message": "Historial borrado."
+  },
+  "findingSections": {
+    "message": "Buscando secciones…"
+  },
+  "sectionsFailed": {
+    "message": "No se pudieron cargar las secciones en este momento."
+  },
+  "noSections": {
+    "message": "Este artículo no tiene secciones que explorar."
+  },
+  "sectionsCountOne": {
+    "message": "1 sección para explorar."
+  },
+  "sectionsCountOther": {
+    "message": "$COUNT$ secciones para explorar.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusLoading": {
+    "message": "Abriendo la enciclopedia…"
+  },
+  "statusOffline": {
+    "message": "Sin conexión. Aparecerá un artículo en cuanto vuelvas a conectarte."
+  },
+  "statusFailed": {
+    "message": "No se pudo conectar con Wikipedia."
+  },
+  "noticeOffline": {
+    "message": "Sin conexión. Los artículos nuevos se cargarán cuando vuelvas a conectarte."
+  },
+  "noticeNewFailed": {
+    "message": "No se pudo cargar un artículo nuevo."
+  },
+  "typeTwoLetters": {
+    "message": "Escribe al menos dos letras."
+  },
+  "searching": {
+    "message": "Buscando en Wikipedia…"
+  },
+  "selectSection": {
+    "message": "Elige una sección para agregarla."
+  },
+  "noMatches": {
+    "message": "No se encontraron secciones."
+  },
+  "searchFailed": {
+    "message": "No se pudo buscar en Wikipedia en este momento."
+  },
+  "entryAria": {
+    "message": "Artículo"
+  }
+}

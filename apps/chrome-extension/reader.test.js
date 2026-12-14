@@ -246,3 +246,38 @@ test('orderBy restores the sampled order and drops pages not asked for', () => {
   const pages = [{ pageid: 1 }, { pageid: 2 }, { pageid: 3 }, { pageid: 9 }];
   assert.deepEqual(R.orderBy(pages, [3, 1, 2]).map((p) => p.pageid), [3, 1, 2]);
 });
+
+const LANGS = ['en', 'es', 'de', 'fr', 'it', 'pt', 'nl', 'pl', 'sv', 'ja'];
+
+test('defaultLanguage picks the first supported browser language', () => {
+  assert.equal(R.defaultLanguage(['es-MX', 'en-US'], LANGS), 'es');
+  assert.equal(R.defaultLanguage(['es'], LANGS), 'es');
+  assert.equal(R.defaultLanguage(['pt_BR'], LANGS), 'pt');
+  assert.equal(R.defaultLanguage(['DE-at'], LANGS), 'de');
+  assert.equal(R.defaultLanguage(['ko-KR', 'fr-FR'], LANGS), 'fr');
+  assert.equal(R.defaultLanguage(['sv-SE', 'en'], LANGS), 'sv');
+});
+
+test('defaultLanguage falls back to English', () => {
+  assert.equal(R.defaultLanguage(['ko-KR'], LANGS), 'en');
+  assert.equal(R.defaultLanguage(['zh-Hans-CN'], LANGS), 'en');
+  assert.equal(R.defaultLanguage([], LANGS), 'en');
+  assert.equal(R.defaultLanguage(undefined, LANGS), 'en');
+  assert.equal(R.defaultLanguage(['', null], LANGS), 'en');
+  assert.equal(R.defaultLanguage(['es'], ['en']), 'en');
+});
+
+test('freshInstallLanguage seeds only a brand-new install', () => {
+  const store = (data) => ({ getItem: (key) => (key in data ? data[key] : null) });
+  const content = ['wnt.queue', 'wnt.last', 'wnt.stats'];
+  assert.equal(R.freshInstallLanguage(store({}), content, 'wnt.settings', ['es-MX'], LANGS), 'es');
+  assert.equal(R.freshInstallLanguage(store({}), content, 'wnt.settings', ['ko'], LANGS), 'en');
+  // Saved settings win, whatever the browser says.
+  assert.equal(R.freshInstallLanguage(store({ 'wnt.settings': '{"language":"en"}' }), content, 'wnt.settings', ['es'], LANGS), null);
+  // An install from before settings were saved already has content, and was English.
+  assert.equal(R.freshInstallLanguage(store({ 'wnt.last': '{}' }), content, 'wnt.settings', ['es'], LANGS), null);
+  assert.equal(R.freshInstallLanguage(store({ 'wnt.stats': '{}' }), content, 'wnt.settings', ['es'], LANGS), null);
+  // Unreadable storage is left alone.
+  const broken = { getItem() { throw new Error('denied'); } };
+  assert.equal(R.freshInstallLanguage(broken, content, 'wnt.settings', ['es'], LANGS), null);
+});

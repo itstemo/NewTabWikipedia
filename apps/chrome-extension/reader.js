@@ -258,7 +258,32 @@
     return link.toString();
   }
 
+  /* The first of the person's preferred languages (BCP 47, e.g. "es-MX")
+   * that has a Wikipedia edition in `supported`, else English. */
+  function defaultLanguage(preferred, supported, fallback = 'en') {
+    for (const tag of preferred || []) {
+      const subtag = String(tag || '').split(/[-_]/)[0].toLowerCase();
+      if (supported.includes(subtag)) return subtag;
+    }
+    return fallback;
+  }
+
+  /* The language to store for a brand-new install, or null when the install
+   * is not new. A saved choice is never overridden, and neither is an
+   * install from before settings were saved that already has stored content
+   * (its edition was English). `storage` needs only getItem. */
+  function freshInstallLanguage(storage, contentKeys, settingsKey, preferred, supported) {
+    try {
+      if (storage.getItem(settingsKey) !== null) return null;
+      if (contentKeys.some((key) => storage.getItem(key) !== null)) return null;
+    } catch {
+      return null;
+    }
+    return defaultLanguage(preferred, supported);
+  }
+
   const api = {
+    defaultLanguage, freshInstallLanguage,
     MIN_EXTRACT, isDisambiguation, keepPage, toEntry, idOf, contentKey, mergeQueue, refill,
     withLock, preloadTargets, contains, forget, remember, toggle, plainText, pickSections,
     languageOf, sectionLink, MEMBER_TTL, loadMembers, topicMembers, pruneMembers,

@@ -83,17 +83,17 @@ struct ArticleBody: View {
         Button {
             withAnimation(.easeOut(duration: 0.2)) { exploring.toggle() }
         } label: {
-            label(exploring ? "EXPLORE MORE  ↑" : "EXPLORE MORE  ↓", color: palette.muted)
+            label("EXPLORE MORE", arrow: exploring ? "↑" : "↓", color: palette.muted)
         }
         .accessibilityLabel("Explore more")
-        .accessibilityValue(exploring ? "Expanded" : "Collapsed")
+        .accessibilityValue(exploring ? LocalizedStringKey("Expanded") : LocalizedStringKey("Collapsed"))
     }
 
     private var actions: some View {
         let saved = store.isSaved(article)
         return HStack(spacing: 0) {
             Button { open(article.url) } label: {
-                label("READ ON WIKIPEDIA  →", color: palette.accent, underline: true)
+                label("READ ON WIKIPEDIA", arrow: "→", color: palette.accent, underline: true)
             }
             .accessibilityLabel("Read on Wikipedia")
             .accessibilityHint("Opens the article on Wikipedia")
@@ -104,8 +104,8 @@ struct ArticleBody: View {
             Button { store.toggleSaved(article) } label: {
                 icon(saved ? "bookmark.fill" : "bookmark", color: saved ? palette.accent : palette.muted)
             }
-            .accessibilityLabel(saved ? "Saved" : "Save")
-            .accessibilityHint(saved ? "Removes this article from Saved" : "Keeps this article in your library")
+            .accessibilityLabel(saved ? LocalizedStringKey("Saved") : LocalizedStringKey("Save"))
+            .accessibilityHint(saved ? LocalizedStringKey("Removes this article from Saved") : LocalizedStringKey("Keeps this article in your library"))
             .accessibilityAddTraits(saved ? .isSelected : [])
 
             ShareLink(item: article.url, subject: Text(article.title)) {
@@ -125,8 +125,10 @@ struct ArticleBody: View {
             .contentShape(Rectangle())
     }
 
-    private func label(_ text: String, color: Color, underline: Bool = false) -> some View {
-        Text(text)
+    /// The arrow is kept out of the translated key so it stays one glyph in
+    /// every language.
+    private func label(_ text: LocalizedStringKey, arrow: String, color: Color, underline: Bool = false) -> some View {
+        (Text(text) + Text("  \(arrow)"))
             .underline(underline)
             .font(.mono(11, weight: .medium))
             .tracking(1.3)

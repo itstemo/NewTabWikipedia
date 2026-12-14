@@ -119,7 +119,7 @@ func literals(in path: String, pattern: String) -> [String] {
     }
 }
 
-let callers = #"(?:Text|Button|Picker|Link|DisclosureGroup|Toggle|\.navigationTitle|\.accessibilityLabel|\.accessibilityHint|\.accessibilityValue|LocalizedStringKey|String\(localized:|heading|empty|stat|label|iconButton\([^)]*label:|note|\.configurationDisplayName|\.description|@Parameter\(title:|IntentDescription)\(?\s*"((?:[^"\\]|\\.)*)""#
+let callers = #"(?:Text|Button|Picker|Link|DisclosureGroup|Toggle|\.navigationTitle|\.accessibilityLabel|\.accessibilityHint|\.accessibilityValue|LocalizedStringKey|String\(localized:|heading|empty|stat|label|iconButton\([^)]*label:|note|one:|other:|\.configurationDisplayName|\.description|@Parameter\(title:|IntentDescription)\(?\s*"((?:[^"\\]|\\.)*)""#
 let interpolation = try! NSRegularExpression(pattern: #"\\\([^)]*\)"#)
 
 func normalize(_ literal: String) -> [String] {

@@ -1,100 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%lld articles encountered": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "article encountered"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "articles encountered"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "artículo encontrado"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "artículos encontrados"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "artículos encontrados"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld full entries opened": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "full entry opened"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "full entries opened"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "artículo completo abierto"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "artículos completos abiertos"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "artículos completos abiertos"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "1 hour": {
       "extractionState": "manual",
       "localizations": {
@@ -1037,6 +943,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "TU PROGRESO"
+          }
+        }
+      }
+    },
+    "article encountered": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "artículo encontrado"
+          }
+        }
+      }
+    },
+    "articles encountered": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "artículos encontrados"
+          }
+        }
+      }
+    },
+    "full entries opened": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "artículos completos abiertos"
+          }
+        }
+      }
+    },
+    "full entry opened": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "artículo completo abierto"
           }
         }
       }

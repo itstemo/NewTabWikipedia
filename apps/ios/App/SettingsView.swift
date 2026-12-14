@@ -164,21 +164,20 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             heading("YOUR PROGRESS")
             HStack(spacing: 32) {
-                stat(store.stats.articles, "\(store.stats.articles) articles encountered")
-                stat(store.stats.opened, "\(store.stats.opened) full entries opened")
+                stat(store.stats.articles, one: "article encountered", other: "articles encountered")
+                stat(store.stats.opened, one: "full entry opened", other: "full entries opened")
             }
         }
     }
 
-    /// `label` is a plural-aware key ("%lld articles encountered") whose
-    /// catalog variants carry only the noun phrase; the number is set large
-    /// above it.
-    private func stat(_ value: Int, _ label: LocalizedStringKey) -> some View {
+    /// The number is set large above its label, so the plural lives in two
+    /// top-level keys (a catalog plural variation must contain the count).
+    private func stat(_ value: Int, one: LocalizedStringKey, other: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(value)")
                 .font(.serif(28))
                 .foregroundStyle(palette.ink)
-            Text(label)
+            Text(value == 1 ? one : other)
                 .textCase(.uppercase)
                 .font(.mono(9))
                 .tracking(1)

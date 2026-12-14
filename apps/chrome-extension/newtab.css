@@ -564,6 +564,9 @@ body.pull-settle .pull {
 
 .settings-toggle:hover { color: var(--ink); }
 
+/* The open panel has its own close button; the toggle would sit on it. */
+.settings-toggle[aria-expanded="true"] { visibility: hidden; }
+
 /* ------------------------------------------------------------ library -- */
 
 .library-nav {

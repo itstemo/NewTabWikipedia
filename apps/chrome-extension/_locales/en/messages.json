@@ -1,0 +1,306 @@
+{
+  "extName": {
+    "message": "Curiosaria — Wikipedia™ New Tab"
+  },
+  "extDescription": {
+    "message": "An Atlas of Tangents. Discover a random Wikipedia article with every new tab. Independent of the Wikimedia Foundation."
+  },
+  "newTabTitle": {
+    "message": "New Tab"
+  },
+  "tagline": {
+    "message": "An Atlas of Tangents"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "libraryNav": {
+    "message": "Library"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "recent": {
+    "message": "Recent"
+  },
+  "tryAgain": {
+    "message": "Try again"
+  },
+  "readOnWikipedia": {
+    "message": "Read on Wikipedia"
+  },
+  "anotherEntry": {
+    "message": "Another entry"
+  },
+  "previous": {
+    "message": "Previous"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "explore": {
+    "message": "Explore"
+  },
+  "readerTools": {
+    "message": "Reader tools"
+  },
+  "inThisEntry": {
+    "message": "In this entry"
+  },
+  "plateView": {
+    "message": "View this plate at full size"
+  },
+  "imageCredits": {
+    "message": "Image credits & license ↗"
+  },
+  "yourLibrary": {
+    "message": "YOUR LIBRARY"
+  },
+  "closeLibrary": {
+    "message": "Close library"
+  },
+  "pauseHistory": {
+    "message": "Pause history"
+  },
+  "resumeHistory": {
+    "message": "Resume history"
+  },
+  "clearHistory": {
+    "message": "Clear history"
+  },
+  "personalize": {
+    "message": "PERSONALIZE"
+  },
+  "settingsTitle": {
+    "message": "New tab settings"
+  },
+  "closeSettings": {
+    "message": "Close settings"
+  },
+  "appearance": {
+    "message": "Appearance"
+  },
+  "matchDevice": {
+    "message": "Match device"
+  },
+  "light": {
+    "message": "Light"
+  },
+  "dark": {
+    "message": "Dark"
+  },
+  "articleLanguage": {
+    "message": "Article language"
+  },
+  "entryLength": {
+    "message": "Entry length"
+  },
+  "brief": {
+    "message": "Brief"
+  },
+  "standard": {
+    "message": "Standard"
+  },
+  "long": {
+    "message": "Long"
+  },
+  "chooseSections": {
+    "message": "Choose sections"
+  },
+  "allSections": {
+    "message": "All sections"
+  },
+  "random": {
+    "message": "random"
+  },
+  "curated": {
+    "message": "CURATED"
+  },
+  "topic_physics": {
+    "message": "Physics"
+  },
+  "topic_history": {
+    "message": "History"
+  },
+  "topic_mathematics": {
+    "message": "Mathematics"
+  },
+  "topic_technology": {
+    "message": "Technology"
+  },
+  "topic_geography": {
+    "message": "Geography"
+  },
+  "topic_art": {
+    "message": "Art"
+  },
+  "topic_music": {
+    "message": "Music"
+  },
+  "topic_literature": {
+    "message": "Literature"
+  },
+  "sectionsHint": {
+    "message": "Sections apply only to English articles. Other languages draw from all of Wikipedia."
+  },
+  "moreSections": {
+    "message": "More sections"
+  },
+  "searchCategories": {
+    "message": "Search Wikipedia categories"
+  },
+  "searchPlaceholder": {
+    "message": "e.g. archaeology"
+  },
+  "categoryResults": {
+    "message": "Category search results"
+  },
+  "selectedExtra": {
+    "message": "SELECTED EXTRA SECTIONS"
+  },
+  "selectedExtraAria": {
+    "message": "Selected extra sections"
+  },
+  "aboutAria": {
+    "message": "About Curiosaria"
+  },
+  "aboutExcerpts": {
+    "message": "Shortened excerpts from Wikipedia™ contributors. Follow an entry for its source and history."
+  },
+  "independent": {
+    "message": "Independent of the Wikimedia Foundation."
+  },
+  "privacy": {
+    "message": "Privacy and support"
+  },
+  "yourProgress": {
+    "message": "YOUR PROGRESS"
+  },
+  "statArticlesOne": {
+    "message": "article encountered"
+  },
+  "statArticlesOther": {
+    "message": "articles encountered"
+  },
+  "statLinksOne": {
+    "message": "full entry opened"
+  },
+  "statLinksOther": {
+    "message": "full entries opened"
+  },
+  "applySections": {
+    "message": "Apply section"
+  },
+  "removeCategory": {
+    "message": "Remove $CATEGORY$",
+    "placeholders": {
+      "category": {
+        "content": "$1"
+      }
+    }
+  },
+  "staleNotice": {
+    "message": "Showing a saved entry. New ones will load when you're back online."
+  },
+  "savedFull": {
+    "message": "Saved is full. Remove an entry before saving another."
+  },
+  "storageUnavailable": {
+    "message": "Storage unavailable. Your changes could not be saved."
+  },
+  "announceSaved": {
+    "message": "Saved $TITLE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "announceRemoved": {
+    "message": "Removed $TITLE$ from Saved.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "removeFromSaved": {
+    "message": "Remove $TITLE$ from Saved",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteNothingSaved": {
+    "message": "Nothing saved yet. Use Save on any entry to keep it here."
+  },
+  "notePaused": {
+    "message": "History is paused. Entries you read are not being recorded."
+  },
+  "noteNoRecent": {
+    "message": "Entries you read will be listed here."
+  },
+  "historyPausedAnn": {
+    "message": "History paused."
+  },
+  "historyResumedAnn": {
+    "message": "History resumed."
+  },
+  "historyClearedAnn": {
+    "message": "History cleared."
+  },
+  "findingSections": {
+    "message": "Finding sections…"
+  },
+  "sectionsFailed": {
+    "message": "Sections couldn't be loaded right now."
+  },
+  "noSections": {
+    "message": "This entry has no sections to explore."
+  },
+  "sectionsCountOne": {
+    "message": "1 section to explore."
+  },
+  "sectionsCountOther": {
+    "message": "$COUNT$ sections to explore.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusLoading": {
+    "message": "Opening the encyclopedia…"
+  },
+  "statusOffline": {
+    "message": "You're offline. An entry will appear as soon as you're back."
+  },
+  "statusFailed": {
+    "message": "Wikipedia couldn't be reached."
+  },
+  "noticeOffline": {
+    "message": "You're offline. New entries will load when you're back."
+  },
+  "noticeNewFailed": {
+    "message": "A new entry couldn't be loaded."
+  },
+  "typeTwoLetters": {
+    "message": "Type at least two letters."
+  },
+  "searching": {
+    "message": "Searching Wikipedia…"
+  },
+  "selectSection": {
+    "message": "Select a section to add it."
+  },
+  "noMatches": {
+    "message": "No matching sections found."
+  },
+  "searchFailed": {
+    "message": "Wikipedia could not be searched right now."
+  },
+  "entryAria": {
+    "message": "Entry"
+  }
+}

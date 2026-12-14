@@ -67,7 +67,11 @@ struct ArticleBody: View {
             actions
                 .padding(.top, 36)
         }
-        .onChange(of: article.stableKey) { exploring = false }
+        .onChange(of: article.stableKey) {
+            exploring = false
+            zoomedArticle = nil
+            safariURL = nil
+        }
         .fullScreenCover(item: $zoomedArticle) { article in
             PlateViewer(article: article)
         }
@@ -321,30 +325,6 @@ struct ArticleReader: View {
         .background(palette.paper)
         .task(id: article.stableKey) {
             if recordsVisit { store.recordVisit(article) }
-        }
-    }
-}
-
-/// The reader as a dismissible sheet.
-struct ArticleReaderSheet: View {
-    let article: Article
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.dismiss) private var dismiss
-
-    private var palette: Palette { Palette.forScheme(scheme) }
-
-    var body: some View {
-        NavigationStack {
-            ArticleReader(article: article)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(palette.paper, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Done") { dismiss() }
-                            .font(.mono(13))
-                            .foregroundStyle(palette.accent)
-                    }
-                }
         }
     }
 }

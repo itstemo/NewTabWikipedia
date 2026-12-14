@@ -212,6 +212,7 @@ struct WikipediaWidgetView: View {
         }
     }
     private var isSmall: Bool { family == .systemSmall }
+    private var titleSize: CGFloat { isSmall ? 19 : 21 }
 
     var body: some View {
         content.widgetURL(ArticleRoute(article: entry.article).url)
@@ -276,20 +277,27 @@ struct WikipediaWidgetView: View {
                         .foregroundStyle(palette.muted)
                 }
 
+                // Set solid, like the app's headline: tight leading and a
+                // touch of negative tracking. The title gets first claim on
+                // the height, so a two-line title never loses its second
+                // line to the subtitle.
                 Text(entry.article.title)
-                    .font(.serif(isSmall ? 20 : 22, weight: .semibold))
+                    .font(.serif(titleSize, weight: .semibold))
+                    .tracking(-0.012 * titleSize)
+                    .tightLeading(titleSize * 1.08)
                     .foregroundStyle(palette.ink)
                     .lineLimit(isSmall ? 3 : 2)
                     .minimumScaleFactor(0.8)
+                    .layoutPriority(1)
 
                 Spacer(minLength: 0)
 
-                Text(isSmall && !entry.article.description.isEmpty
-                     ? entry.article.description
-                     : entry.article.extract)
-                    .font(Font.serifItalic(isSmall ? 12 : 12.5))
-                    .foregroundStyle(palette.muted)
-                    .lineLimit(isSmall ? 2 : 4)
+                // The short description on both sizes, as in the app; the
+                // extract's first sentence stands in when there is none.
+                Text(entry.article.summary)
+                    .font(Font.serifItalic(isSmall ? 12.5 : 13))
+                    .foregroundStyle(palette.secondary)
+                    .lineLimit(isSmall ? 2 : 3)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
@@ -303,6 +311,18 @@ struct WikipediaWidgetView: View {
             }
         }
         .padding(14)
+    }
+}
+
+private extension View {
+    /// Line height in points where the OS sets it (iOS 26); Spectral's
+    /// default leading is too open for a two- or three-line headline.
+    @ViewBuilder func tightLeading(_ points: CGFloat) -> some View {
+        if #available(iOS 26.0, *) {
+            lineHeight(.exact(points: points))
+        } else {
+            self
+        }
     }
 }
 

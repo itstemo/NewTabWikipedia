@@ -337,10 +337,6 @@ function render(entry, { stale = false } = {}) {
     img.removeAttribute("src");
   }
 
-  const letter = (entry.title.match(/[a-z0-9]/i) || ["·"])[0].toUpperCase();
-  el("index-letter").textContent = letter;
-  el("index-number").textContent = "№ " + entry.pageid;
-
   el("status").hidden = true;
   el("entry").hidden = false;
   resetExplore();
@@ -872,6 +868,82 @@ function showNext() {
   runColdStart();
 }
 
+/* Pull down at the top of the page for another entry: the trackpad's
+ * two-finger pull, a wheel turned up, or a finger dragged down. The page
+ * is usually shorter than the window, so these arrive as wheel or touch
+ * events that scroll nothing. One pull is one entry: after it fires, the
+ * gesture must go quiet (momentum included) before another can start. */
+const PULL_DISTANCE = 160;
+const PULL_IDLE_MS = 220;
+
+function wirePull() {
+  const pull = el("pull");
+  const body = document.body;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let distance = 0;
+  let spent = false;
+  let idle = 0;
+  let touchY = null;
+  let fromBelow = false; // this wheel gesture began below the top: its coasting never pulls
+
+  const blocked = () =>
+    fromBelow || window.scrollY > 0 || el("viewer").open || el("shelf").open || !el("settings-panel").hidden || !current;
+
+  function paint() {
+    const progress = Math.min(distance / PULL_DISTANCE, 1);
+    body.style.setProperty("--pull-progress", reduceMotion.matches ? (progress > 0 ? 1 : 0) : progress.toFixed(3));
+    body.classList.toggle("pulling", progress > 0 && !reduceMotion.matches);
+    pull.classList.toggle("armed", progress >= 1);
+  }
+
+  function settle() {
+    distance = 0;
+    body.classList.add("pull-settle");
+    paint();
+    setTimeout(() => body.classList.remove("pull-settle"), 280);
+  }
+
+  function addPull(delta) {
+    if (spent) return;
+    body.classList.remove("pull-settle");
+    // Resistance: each step counts for less as the pull lengthens.
+    distance = Math.max(0, distance + delta * (1 - Math.min(distance / PULL_DISTANCE, 1) * 0.5));
+    paint();
+    if (distance >= PULL_DISTANCE) {
+      spent = true;
+      showNext();
+      settle();
+    }
+  }
+
+  window.addEventListener("wheel", (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // pinch zoom or a sideways swipe
+    clearTimeout(idle);
+    idle = setTimeout(() => { spent = false; fromBelow = false; if (distance) settle(); }, PULL_IDLE_MS);
+    if (window.scrollY > 0) fromBelow = true;
+    if (blocked() || e.deltaY >= 0) {
+      if (distance && e.deltaY > 0) settle();
+      return;
+    }
+    addPull(-e.deltaY * (e.deltaMode === 1 ? 16 : 1));
+  }, { passive: true });
+
+  window.addEventListener("touchstart", (e) => {
+    touchY = blocked() || e.touches.length !== 1 ? null : e.touches[0].clientY;
+    spent = false;
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (touchY === null) return;
+    const y = e.touches[0].clientY;
+    addPull(y - touchY);
+    touchY = y;
+  }, { passive: true });
+  window.addEventListener("touchend", () => {
+    touchY = null;
+    if (distance) settle();
+  });
+}
+
 function trackLinkOpen() {
   incrementStat("links");
 }
@@ -931,6 +1003,8 @@ function boot() {
     if (!current) showNext();
     else if (currentStale) topUp();
   });
+
+  wirePull();
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !el("settings-panel").hidden && !el("shelf").open) {

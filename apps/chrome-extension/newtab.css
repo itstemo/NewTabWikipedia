@@ -443,39 +443,49 @@ kbd {
   white-space: nowrap;
 }
 
-/* --------------------------------------------------------- thumb index -- */
+/* ---------------------------------------------------------------- pull -- */
 
-/* The cut tab on the edge of a bound volume. The letter comes from the
-   entry itself, so it changes meaningfully rather than decorating. */
-.index {
+/* Pulling down at the top of the page (trackpad, wheel or touch) asks for
+   another entry, as ↻ does on the phone. The mark turns with the pull and
+   the page gives a little, then springs back. */
+.pull {
   position: fixed;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
+  top: 18px;
+  left: 50%;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 20px 14px;
-  border-left: 1px solid var(--rule);
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
+  gap: 10px;
   font-family: var(--mono);
-  color: var(--muted);
-}
-
-/* The letter sits upright on the tab, as a cut index does; only the entry
-   number below it runs with the spine. */
-.index-letter {
-  font-size: 15px;
-  letter-spacing: 0.1em;
-  color: var(--ink);
-}
-
-.index-number {
-  writing-mode: vertical-rl;
   font-size: 11px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: var(--pull-progress, 0);
+  transform: translate(-50%, calc(var(--pull-progress, 0) * 14px - 14px));
+  pointer-events: none;
+  z-index: 5;
+}
+
+.pull-mark {
+  display: inline-block;
+  font-family: var(--serif);
+  font-size: 18px;
+  letter-spacing: 0;
+  color: var(--accent);
+  transform: rotate(calc(var(--pull-progress, 0) * 300deg));
+}
+
+.pull.armed .pull-label { color: var(--accent); }
+
+body.pulling .masthead,
+body.pulling .entry {
+  transform: translateY(calc(var(--pull-progress, 0) * 56px));
+}
+
+body.pull-settle .masthead,
+body.pull-settle .entry,
+body.pull-settle .pull {
+  transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 200ms ease-out;
 }
 
 /* -------------------------------------------------------------- viewer -- */
@@ -518,7 +528,6 @@ kbd {
     row-gap: 26px;
   }
   .plate { padding-top: 0; max-width: var(--plate-w); }
-  .index { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

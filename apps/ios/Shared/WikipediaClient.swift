@@ -111,7 +111,8 @@ enum WikipediaClient {
             .trimmingCharacters(in: .whitespaces)
         guard clean.count > maxLength else { return clean }
         let cut = String(clean.prefix(maxLength))
-        let stops = [". ", "? ", "! "].compactMap {
+        // Japanese ends sentences with 。！？ and no space after them.
+        let stops = [". ", "? ", "! ", "。", "！", "？"].compactMap {
             cut.range(of: $0, options: .backwards)?.lowerBound
         }
         if let stop = stops.max(),

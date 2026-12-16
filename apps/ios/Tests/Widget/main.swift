@@ -142,6 +142,14 @@ if let page = try? JSONDecoder().decode(WikiQueryResponse.Page.self, from: Data(
     check(false, "page JSON decodes")
 }
 
+// MARK: Extract trimming
+
+let englishTrim = WikipediaClient.trim(String(repeating: "The mechanism is an ancient Greek device. ", count: 20), to: 340)
+check(englishTrim.count <= 340 && englishTrim.hasSuffix("device."), "English cut at the last sentence end")
+let japaneseTrim = WikipediaClient.trim(String(repeating: "富士山は静岡県と山梨県にまたがる活火山で、日本で最も高い山である。", count: 20), to: 340)
+check(japaneseTrim.count <= 340 && japaneseTrim.hasSuffix("ある。"), "Japanese cut at 。, not mid-sentence")
+check(WikipediaClient.trim(String(repeating: "本当にそうなのか？", count: 60), to: 340).hasSuffix("か？"), "Japanese cut at ？")
+
 // MARK: Summary fallback
 
 func summary(_ extract: String, description: String = "") -> String {

@@ -198,6 +198,22 @@
       .sort((a, b) => rank.get(a.pageid) - rank.get(b.pageid));
   }
 
+  /* --------------------------------------------------------- render -- */
+
+  /* Cuts `text` to `limit` characters at the last sentence end, or with an
+   * ellipsis when none falls in the second half. Japanese closes sentences
+   * with 。！？ and no space after them, so those count on their own. */
+  function trimExtract(text, limit) {
+    const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+    if (clean.length <= limit) return clean;
+    const cut = clean.slice(0, limit);
+    const stop = Math.max(
+      cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '),
+      cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'),
+    );
+    return stop > limit * 0.5 ? cut.slice(0, stop + 1) : cut.trimEnd() + '…';
+  }
+
   /* -------------------------------------------------------- history -- */
 
   const contains = (list, entry) => list.some((item) => idOf(item) === idOf(entry));
@@ -287,7 +303,7 @@
     MIN_EXTRACT, isDisambiguation, keepPage, toEntry, idOf, contentKey, mergeQueue, refill,
     withLock, preloadTargets, contains, forget, remember, toggle, plainText, pickSections,
     languageOf, sectionLink, MEMBER_TTL, loadMembers, topicMembers, pruneMembers,
-    sampleAcrossTopics, orderBy,
+    sampleAcrossTopics, orderBy, trimExtract,
   };
   global.WikipediaReader = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

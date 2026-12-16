@@ -281,3 +281,23 @@ test('freshInstallLanguage seeds only a brand-new install', () => {
   const broken = { getItem() { throw new Error('denied'); } };
   assert.equal(R.freshInstallLanguage(broken, content, 'wnt.settings', ['es'], LANGS), null);
 });
+
+test('trimExtract cuts at the last sentence end inside the limit', () => {
+  const text = 'The mechanism is an ancient Greek device. '.repeat(20);
+  const out = R.trimExtract(text, 340);
+  assert.ok(out.length <= 340);
+  assert.ok(out.endsWith('device.'));
+  assert.equal(R.trimExtract('Short entry.  ', 340), 'Short entry.');
+  // No sentence end in the second half: cut and mark it.
+  assert.equal(R.trimExtract('word '.repeat(100), 40), `${'word '.repeat(8).trim()}…`);
+});
+
+test('trimExtract ends Japanese entries on 。！？ instead of mid-sentence', () => {
+  const text = '富士山は静岡県と山梨県にまたがる活火山で、日本で最も高い山である。'.repeat(20);
+  const out = R.trimExtract(text, 340);
+  assert.ok(out.length <= 340);
+  assert.ok(out.endsWith('ある。'), out.slice(-10));
+  assert.ok(!out.endsWith('…'));
+  assert.ok(R.trimExtract('本当にそうなのか？'.repeat(60), 340).endsWith('か？'));
+  assert.ok(R.trimExtract('すごい！'.repeat(120), 340).endsWith('い！'));
+});

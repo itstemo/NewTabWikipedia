@@ -290,12 +290,7 @@ function preloadAhead() {
 /* ------------------------------------------------------------ render -- */
 
 function trimExtract(text) {
-  const limit = ENTRY_LENGTHS[readSettings().entryLength] || MAX_EXTRACT;
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (clean.length <= limit) return clean;
-  const cut = clean.slice(0, limit);
-  const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
-  return stop > limit * 0.5 ? cut.slice(0, stop + 1) : cut.trimEnd() + "…";
+  return R.trimExtract(text, ENTRY_LENGTHS[readSettings().entryLength] || MAX_EXTRACT);
 }
 
 function setNotice(text) {

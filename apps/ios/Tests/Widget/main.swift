@@ -149,6 +149,9 @@ check(englishTrim.count <= 340 && englishTrim.hasSuffix("device."), "English cut
 let japaneseTrim = WikipediaClient.trim(String(repeating: "富士山は静岡県と山梨県にまたがる活火山で、日本で最も高い山である。", count: 20), to: 340)
 check(japaneseTrim.count <= 340 && japaneseTrim.hasSuffix("ある。"), "Japanese cut at 。, not mid-sentence")
 check(WikipediaClient.trim(String(repeating: "本当にそうなのか？", count: 60), to: 340).hasSuffix("か？"), "Japanese cut at ？")
+let sentence = "The mechanism is an ancient Greek device. "
+check(WikipediaClient.trim(String(repeating: sentence, count: 20), to: sentence.count * 8 - 1)
+      == String(repeating: sentence, count: 8).trimmingCharacters(in: .whitespaces), "sentence ending right at the limit kept")
 
 // MARK: Summary fallback
 

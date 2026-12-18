@@ -111,13 +111,16 @@ enum WikipediaClient {
             .trimmingCharacters(in: .whitespaces)
         guard clean.count > maxLength else { return clean }
         let cut = String(clean.prefix(maxLength))
+        // One character past the cut, so a full stop that just fits still
+        // counts when the limit falls on the space after it.
+        let ahead = String(clean.prefix(maxLength + 1))
+        let spaced = [". ", "? ", "! "].compactMap { ahead.range(of: $0, options: .backwards)?.lowerBound }
+            .map { ahead.distance(from: ahead.startIndex, to: $0) }
         // Japanese ends sentences with 。！？ and no space after them.
-        let stops = [". ", "? ", "! ", "。", "！", "？"].compactMap {
-            cut.range(of: $0, options: .backwards)?.lowerBound
-        }
-        if let stop = stops.max(),
-           cut.distance(from: cut.startIndex, to: stop) > Int(Double(maxLength) * 0.5) {
-            return String(cut[...stop])
+        let japanese = ["。", "！", "？"].compactMap { cut.range(of: $0, options: .backwards)?.lowerBound }
+            .map { cut.distance(from: cut.startIndex, to: $0) }
+        if let stop = (spaced + japanese).max(), stop > Int(Double(maxLength) * 0.5) {
+            return String(cut.prefix(stop + 1))
         }
         return cut.trimmingCharacters(in: .whitespaces) + "…"
     }

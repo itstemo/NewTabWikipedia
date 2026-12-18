@@ -207,8 +207,11 @@
     const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
     if (clean.length <= limit) return clean;
     const cut = clean.slice(0, limit);
+    // One character past the limit, so a full stop that just fits still
+    // counts when the limit falls on the space after it.
+    const ahead = clean.slice(0, limit + 1);
     const stop = Math.max(
-      cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '),
+      ahead.lastIndexOf('. '), ahead.lastIndexOf('? '), ahead.lastIndexOf('! '),
       cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'),
     );
     return stop > limit * 0.5 ? cut.slice(0, stop + 1) : cut.trimEnd() + '…';

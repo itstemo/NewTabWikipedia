@@ -292,6 +292,13 @@ test('trimExtract cuts at the last sentence end inside the limit', () => {
   assert.equal(R.trimExtract('word '.repeat(100), 40), `${'word '.repeat(8).trim()}…`);
 });
 
+test('trimExtract keeps a sentence that ends right at the limit', () => {
+  const sentence = 'The mechanism is an ancient Greek device. ';
+  // The eighth full stop is the last character that fits; its space does not.
+  const limit = sentence.length * 8 - 1;
+  assert.equal(R.trimExtract(sentence.repeat(20), limit), sentence.repeat(8).trim());
+});
+
 test('trimExtract ends Japanese entries on 。！？ instead of mid-sentence', () => {
   const text = '富士山は静岡県と山梨県にまたがる活火山で、日本で最も高い山である。'.repeat(20);
   const out = R.trimExtract(text, 340);
